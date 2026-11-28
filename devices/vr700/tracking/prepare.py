@@ -137,7 +137,7 @@ def main():
         viewer_unit='', sensor_consumers=['iio-sensor-proxy.service'],
         utilities='/usr/lib/xr/session-manager/utilities',
         head_tracking_plugin='/usr/lib/aarch64-linux-gnu/xr/head-tracking/liba081-qvr-client-live-stream.so',
-        controller_plan='/etc/xr/vr700-controller.json', controller_transport=transport,
+        controller_transport=transport,
         head_tracking=dict(config=prefix + '/tracking/' + config_name,
             calibration=prefix + '/tracking/input-config/calibration.xml', cvp_mode=cvp_mode,
             config_sha256=selected_digest, calibration_sha256=digest, startup_ae='stock-ov7251'),
