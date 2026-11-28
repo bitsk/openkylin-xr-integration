@@ -130,6 +130,19 @@ def apply(name, persist):
         for key, knob in knobs.items():
             writes.append((knob, str(previous[key])))
         previous = {}
+    def write_checked(path, value):
+        path.write_text(value + '\n')
+        if path in knobs.values():
+            # Frequency QoS propagates asynchronously. Thermal constraints
+            # can legitimately keep the effective limit below our request.
+            deadline = time.monotonic() + 1
+            while int(read(path)) > int(value):
+                if time.monotonic() >= deadline:
+                    raise RuntimeError('Frequency ceiling did not take effect: ' + str(path))
+                time.sleep(0.01)
+        elif read(path) != value:
+            raise RuntimeError('Readback mismatch: ' + str(path))
+
     # Capture everything before the first write, and unwind a failed switch.
     before = [(path, read(path)) for path, _ in writes]
     saved_files = {path: path.read_text() if path.exists() else None
@@ -140,9 +153,7 @@ def apply(name, persist):
             if old == value:
                 continue
             changed.append((path, old))
-            path.write_text(value + '\n')
-            if read(path) != value:
-                raise RuntimeError('Readback mismatch: ' + str(path))
+            write_checked(path, value)
         result = status()
         result.update(applied=name, persisted=persist)
         if persist:
@@ -163,9 +174,7 @@ def apply(name, persist):
                 rollback_errors.append(f'{path}: {rollback_error}')
         for path, old in reversed(changed):
             try:
-                path.write_text(old + '\n')
-                if read(path) != old:
-                    raise RuntimeError('readback mismatch')
+                write_checked(path, old)
             except Exception as rollback_error:
                 rollback_errors.append(f'{path}: {rollback_error}')
         raise RuntimeError(f'Profile switch failed: {error}; rollback errors: {rollback_errors}') from error

@@ -1,4 +1,4 @@
-openkylin-xr-integration (0.1.15) unstable; urgency=medium
+openkylin-xr-integration (0.1.16) unstable; urgency=medium
 
   * Add the sustained A081 XR frequency profile and restore prior limits
     when switching to another profile.
