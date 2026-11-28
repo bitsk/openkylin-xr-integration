@@ -79,7 +79,8 @@ def processors_for_board():
     return processors
 
 
-def sdsp_owners():
+def fastrpc_owners(domain):
+    devices = {f"/dev/fastrpc-{domain}", f"/dev/fastrpc-{domain}-secure"}
     owners = []
     for process in Path('/proc').iterdir():
         if not process.name.isdecimal():
@@ -88,7 +89,7 @@ def sdsp_owners():
             held = False
             for fd in (process / 'fd').iterdir():
                 try:
-                    held |= str(fd.readlink()) in ('/dev/fastrpc-sdsp', '/dev/fastrpc-sdsp-secure')
+                    held |= str(fd.readlink()) in devices
                 except FileNotFoundError:
                     pass
             if held:
@@ -107,7 +108,7 @@ def wait_sensors(processors):
         state = (processors['slpi'] / 'state').read_text().strip()
         if state != 'running':
             raise RuntimeError('SLPI stopped during registry readiness: ' + state)
-        owners = sdsp_owners()
+        owners = fastrpc_owners('sdsp')
         if len(owners) > 1:
             raise RuntimeError('multiple SDSP owners; refusing CDSP startup: ' + str(owners))
         if owners:
@@ -140,12 +141,27 @@ def wait_sensors(processors):
 
 
 def main():
-    if len(sys.argv) != 2 or sys.argv[1] not in ('slpi', 'cdsp', 'verify', 'check-sdsp-free', 'wait-sensors'):
-        raise RuntimeError('usage: vr700-start-dsp slpi|cdsp|verify|check-sdsp-free|wait-sensors')
+    actions = ('slpi', 'cdsp', 'verify', 'check-sdsp-free', 'wait-sensors',
+               'tracking-cdsp-start', 'tracking-cdsp-stop')
+    if len(sys.argv) != 2 or sys.argv[1] not in actions:
+        raise SystemExit('Choose an action: ' + ', '.join(actions))
     processors = processors_for_board()
     phase = sys.argv[1]
+    if phase.startswith('tracking-cdsp-'):
+        cdsp = processors['cdsp']
+        owners = fastrpc_owners('cdsp')
+        if owners:
+            raise RuntimeError('CDSP still has FastRPC clients: ' + str(owners))
+        if phase == 'tracking-cdsp-start':
+            start_processor('cdsp', cdsp)
+            wait_fastrpc_node('cdsp', cdsp, Path('/dev/fastrpc-cdsp'))
+        elif (cdsp / 'state').read_text().strip() == 'running':
+            (cdsp / 'state').write_text('stop\n')
+            if (cdsp / 'state').read_text().strip() != 'offline':
+                raise RuntimeError('CDSP did not stop after tracking')
+        return
     if phase == 'check-sdsp-free':
-        owners = sdsp_owners()
+        owners = fastrpc_owners('sdsp')
         if owners:
             raise RuntimeError('SDSP already owned; refusing a duplicate resident: ' + str(owners))
         return
