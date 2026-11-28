@@ -60,10 +60,10 @@ The capsule needs `controller-sdk-pose`, `liba081-sdk-log.so`, and
 `/usr/bin/xr-hexagonrpcd` directly from the installed daemon package. Head producer and plugin
 paths come from `/usr/lib/aarch64-linux-gnu/xr/head-tracking`.
 
-After installing the board assets, enable the DSP services on the VR700 and start its session:
+After installing the board assets, enable the sensor registry on the VR700 and start its session. The tracking unit powers up the compute DSP before opening FastRPC and releases it after its clients exit.
 
 ```sh
-systemctl enable --now vr700-dsp.service
+systemctl enable --now vr700-sensors-files.service
 QIYU_VR_SESSION_PROFILE=/etc/xr/vr700-session.json xr-session start --seconds 60
 QIYU_VR_SESSION_PROFILE=/etc/xr/vr700-session.json xr-session stop
 ```
