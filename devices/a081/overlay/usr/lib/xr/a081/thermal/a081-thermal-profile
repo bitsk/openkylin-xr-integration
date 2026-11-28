@@ -111,25 +111,19 @@ def apply(name, persist):
     if config['gpu_governor'] not in read(devfreq / 'available_governors').split():
         raise RuntimeError('GPU governor unavailable')
     writes.append((devfreq / 'governor', config['gpu_governor']))
-    # Remember the operator's previous ceilings for same-boot switches.
-    # Thermal cooling devices and source negotiation keep their own limits.
-    prior = json.loads(APPLIED.read_text()) if APPLIED.exists() else {}
-    previous = prior.get('previous_max_frequencies', {})
-    capped = config.get('max_frequencies')
+    # sysfs reports the aggregate QoS limit, which can include transient
+    # thermal throttling. Express each profile's own request explicitly.
+    capped = config.get('max_frequencies', {})
     knobs = {cpu.name: cpu / 'scaling_max_freq' for cpu in cpus}
     knobs['gpu'] = devfreq / 'max_freq'
-    if capped:
-        if not previous:
-            previous = {key: int(read(knob)) for key, knob in knobs.items()}
-        for key, knob in knobs.items():
-            choices = knob.with_name('available_frequencies' if key == 'gpu' else 'scaling_available_frequencies')
-            if str(capped[key]) not in read(choices).split():
-                raise RuntimeError('Unsupported maximum frequency for ' + key)
-            writes.append((knob, str(min(previous[key], capped[key]))))
-    elif previous:
-        for key, knob in knobs.items():
-            writes.append((knob, str(previous[key])))
-        previous = {}
+    for key, knob in knobs.items():
+        table = knob.with_name('available_frequencies' if key == 'gpu' else 'scaling_available_frequencies')
+        available = [int(value) for value in read(table).split()]
+        limit = capped.get(key, max(available))
+        if limit not in available:
+            raise RuntimeError('Unsupported maximum frequency for ' + key)
+        writes.append((knob, str(limit)))
+
     def write_checked(path, value):
         path.write_text(value + '\n')
         if path in knobs.values():
@@ -150,7 +144,7 @@ def apply(name, persist):
     changed = []
     try:
         for (path, value), (_, old) in zip(writes, before):
-            if old == value:
+            if old == value and path not in knobs.values():
                 continue
             changed.append((path, old))
             write_checked(path, value)
@@ -158,7 +152,7 @@ def apply(name, persist):
         result.update(applied=name, persisted=persist)
         if persist:
             atomic_write(SELECTED, name + '\n')
-        atomic_write(APPLIED, json.dumps(dict(profile=name, previous_max_frequencies=previous, boot_id=result['boot_id'],
+        atomic_write(APPLIED, json.dumps(dict(profile=name, boot_id=result['boot_id'],
                                             applied_at=time.time()), indent=2) + '\n')
         result['selected'] = selected_profile()
         return result
