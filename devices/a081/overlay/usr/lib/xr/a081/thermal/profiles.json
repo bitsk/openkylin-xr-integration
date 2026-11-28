@@ -18,5 +18,21 @@
     "cpu_governor": "performance",
     "gpu_governor": "performance",
     "fan_pwm": 255
+  },
+  "balanced": {
+    "label": "均衡",
+    "cpu_big_mc": 75000,
+    "cpu_big_hysteresis_mc": 5000,
+    "gpu_mc": 95000,
+    "gpu_hysteresis_mc": 0,
+    "cpu_governor": "performance",
+    "gpu_governor": "performance",
+    "fan_pwm": 255,
+    "max_frequencies": {
+      "policy0": 1516800,
+      "policy4": 1766400,
+      "policy7": 1977600,
+      "gpu": 525000000
+    }
   }
 }

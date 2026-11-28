@@ -1,0 +1,13 @@
+#!/bin/sh
+set -e
+
+# Early MIX images installed this exact unit locally, ahead of the packaged
+# unit in systemd's search order. Keep administrator-modified units intact.
+unit=/etc/systemd/system/a081-thermal-profile.service
+if [ "$1" = configure ] && [ -f "$unit" ] && [ ! -L "$unit" ]; then
+    if [ "$(sha256sum "$unit" | cut -d' ' -f1)" = 4ac05c814c5fad3b63e4a927362540a005bcb9d183ef95f10e3a7415079a2e1e ]; then
+        ln -sf /usr/lib/systemd/system/a081-thermal-profile.service "$unit"
+    fi
+fi
+
+#DEBHELPER#

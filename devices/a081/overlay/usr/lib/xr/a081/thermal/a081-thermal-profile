@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Select A081 factory/performance cooling and DVFS; never change critical trips."""
+"""Select A081 cooling and DVFS; never change critical trips."""
 import argparse
 import fcntl
 import json
@@ -16,6 +16,12 @@ APPLIED = Path('/run/a081-thermal-profile.json')
 
 def read(path):
     return path.read_text().strip()
+
+
+def selected_profile():
+    if SELECTED.exists():
+        return read(SELECTED)
+    return 'balanced' if read(Path('/etc/a081-rootfs-id')) == 'a081-openkylin-3.0-arm64' else 'factory'
 
 
 def discover():
@@ -49,7 +55,7 @@ def discover():
 
 def status():
     zones, big, little, gpu, cpus, devfreq, fan = discover()
-    result = dict(selected=read(SELECTED) if SELECTED.exists() else 'factory',
+    result = dict(selected=selected_profile(),
                   last_apply=json.loads(APPLIED.read_text()) if APPLIED.exists() else None,
                   boot_id=read(Path('/proc/sys/kernel/random/boot_id')))
     result['zones'] = {}
@@ -105,6 +111,25 @@ def apply(name, persist):
     if config['gpu_governor'] not in read(devfreq / 'available_governors').split():
         raise RuntimeError('GPU governor unavailable')
     writes.append((devfreq / 'governor', config['gpu_governor']))
+    # Remember the operator's previous ceilings for same-boot switches.
+    # Thermal cooling devices and source negotiation keep their own limits.
+    prior = json.loads(APPLIED.read_text()) if APPLIED.exists() else {}
+    previous = prior.get('previous_max_frequencies', {})
+    capped = config.get('max_frequencies')
+    knobs = {cpu.name: cpu / 'scaling_max_freq' for cpu in cpus}
+    knobs['gpu'] = devfreq / 'max_freq'
+    if capped:
+        if not previous:
+            previous = {key: int(read(knob)) for key, knob in knobs.items()}
+        for key, knob in knobs.items():
+            choices = knob.with_name('available_frequencies' if key == 'gpu' else 'scaling_available_frequencies')
+            if str(capped[key]) not in read(choices).split():
+                raise RuntimeError('Unsupported maximum frequency for ' + key)
+            writes.append((knob, str(min(previous[key], capped[key]))))
+    elif previous:
+        for key, knob in knobs.items():
+            writes.append((knob, str(previous[key])))
+        previous = {}
     # Capture everything before the first write, and unwind a failed switch.
     before = [(path, read(path)) for path, _ in writes]
     saved_files = {path: path.read_text() if path.exists() else None
@@ -122,9 +147,9 @@ def apply(name, persist):
         result.update(applied=name, persisted=persist)
         if persist:
             atomic_write(SELECTED, name + '\n')
-        atomic_write(APPLIED, json.dumps(dict(profile=name, boot_id=result['boot_id'],
+        atomic_write(APPLIED, json.dumps(dict(profile=name, previous_max_frequencies=previous, boot_id=result['boot_id'],
                                             applied_at=time.time()), indent=2) + '\n')
-        result['selected'] = read(SELECTED) if SELECTED.exists() else 'factory'
+        result['selected'] = selected_profile()
         return result
     except Exception as error:
         rollback_errors = []
@@ -148,7 +173,7 @@ def apply(name, persist):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('profile', choices=['factory', 'performance', 'boot', 'status'])
+    parser.add_argument('profile', choices=[*PROFILES, 'boot', 'status'])
     parser.add_argument('--persist', action='store_true', help='Use this profile on subsequent boots')
     parser.add_argument('--wait', type=int, default=0, help='Wait this many seconds for device controls')
     args = parser.parse_args()
@@ -161,7 +186,7 @@ def main():
         parser.error('Expected A081 hardware')
     if read(Path('/etc/a081-rootfs-id')) not in ('a081-steamos-arm64', 'a081-debian-trixie-arm64', 'a081-openkylin-3.0-arm64'):
         parser.error('Expected installed A081 rootfs')
-    name = (read(SELECTED) if SELECTED.exists() else 'factory') if args.profile == 'boot' else args.profile
+    name = (selected_profile()) if args.profile == 'boot' else args.profile
     if name not in PROFILES:
         parser.error('Unknown saved profile')
     with Path('/run/a081-thermal-profile.lock').open('w') as lock:

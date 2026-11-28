@@ -1,5 +1,5 @@
 [Unit]
-Description=A081 factory or performance thermal profile
+Description=Apply the selected A081 thermal and frequency profile
 After=systemd-modules-load.service
 ConditionPathExists=/etc/a081-rootfs-id
 

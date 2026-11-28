@@ -1,3 +1,10 @@
+openkylin-xr-integration (0.1.15) unstable; urgency=medium
+
+  * Add the sustained A081 XR frequency profile and restore prior limits
+    when switching to another profile.
+
+ -- bits <bigbits@hackx.cc>  Sun, 29 Nov 2026 00:49:47 +0800
+
 openkylin-xr-integration (0.1.14) unstable; urgency=medium
 
   * Match the MIX power-button indicator to the stock charging, display
