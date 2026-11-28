@@ -21,7 +21,7 @@ def read(path):
 def selected_profile():
     if SELECTED.exists():
         return read(SELECTED)
-    return 'balanced' if read(Path('/etc/a081-rootfs-id')) == 'a081-openkylin-3.0-arm64' else 'factory'
+    return 'factory'
 
 
 def discover():
@@ -113,15 +113,12 @@ def apply(name, persist):
     writes.append((devfreq / 'governor', config['gpu_governor']))
     # sysfs reports the aggregate QoS limit, which can include transient
     # thermal throttling. Express each profile's own request explicitly.
-    capped = config.get('max_frequencies', {})
     knobs = {cpu.name: cpu / 'scaling_max_freq' for cpu in cpus}
     knobs['gpu'] = devfreq / 'max_freq'
     for key, knob in knobs.items():
         table = knob.with_name('available_frequencies' if key == 'gpu' else 'scaling_available_frequencies')
         available = [int(value) for value in read(table).split()]
-        limit = capped.get(key, max(available))
-        if limit not in available:
-            raise RuntimeError('Unsupported maximum frequency for ' + key)
+        limit = max(available)
         writes.append((knob, str(limit)))
 
     def write_checked(path, value):

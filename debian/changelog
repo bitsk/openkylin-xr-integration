@@ -1,3 +1,9 @@
+openkylin-xr-integration (0.1.20) unstable; urgency=medium
+
+  * Use the existing thermal policy and rated operating points for XR.
+
+ -- bits <bigbits@hackx.cc>  Sun, 29 Nov 2026 01:51:34 +0800
+
 openkylin-xr-integration (0.1.17) unstable; urgency=medium
 
   * Add the sustained A081 XR frequency profile and restore rated limits

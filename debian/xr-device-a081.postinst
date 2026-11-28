@@ -10,4 +10,11 @@ if [ "$1" = configure ] && [ -f "$unit" ] && [ ! -L "$unit" ]; then
     fi
 fi
 
+# Restore the original default for installations that saved the former
+# capped profile. Explicit factory and performance selections stay valid.
+if [ "$1" = configure ] && [ -f /etc/a081-thermal-profile ] &&
+   [ "$(cat /etc/a081-thermal-profile)" = balanced ]; then
+    printf '%s\n' factory > /etc/a081-thermal-profile
+fi
+
 #DEBHELPER#
