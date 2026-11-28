@@ -60,11 +60,18 @@ The capsule needs `controller-sdk-pose`, `liba081-sdk-log.so`, and
 `/usr/bin/xr-hexagonrpcd` directly from the installed daemon package. Head producer and plugin
 paths come from `/usr/lib/aarch64-linux-gnu/xr/head-tracking`.
 
-Start only after dependencies and actual resources are present:
+After installing the board assets, enable the DSP services on the VR700 and start its session:
 
 ```sh
+systemctl enable --now vr700-dsp.service
 QIYU_VR_SESSION_PROFILE=/etc/xr/vr700-session.json xr-session start --seconds 60
 QIYU_VR_SESSION_PROFILE=/etc/xr/vr700-session.json xr-session stop
+```
+
+The standard VR700 session starts the head producer and hand input. For a controller bring-up run, select the generated UART plan at startup. The session then requires the controller SDK input endpoint before starting capture.
+
+```sh
+QIYU_VR_SESSION_PROFILE=/etc/xr/vr700-session.json xr-session start --seconds 60 --controller-plan /etc/xr/vr700-controller.json
 ```
 
 Session helpers validate the VR700 DT compatible, installed root marker, selected
