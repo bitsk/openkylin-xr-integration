@@ -121,7 +121,9 @@
     "camera_env": {
       "A081_CONTROLLER_INPUT_SOCKET": "/run/xr-vr700-controller-input-live/input.sock",
       "A081_CONTROLLER_SHARED_CDSP": "1",
-      "A081_CONTROLLER_EXPOSURE_PROFILE": "kernel-three-phase"
+      "A081_CONTROLLER_EXPOSURE_PROFILE": "kernel-three-phase",
+      "A081_CONTROLLER_PATTERN_SHORT_LINES": "2",
+      "A081_CONTROLLER_PATTERN_SHORT_GAIN": "32"
     },
     "radio_argv": [
       "/usr/bin/xr-controller-uart",
