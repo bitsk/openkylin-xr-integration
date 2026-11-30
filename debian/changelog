@@ -1,3 +1,10 @@
+openkylin-xr-integration (0.1.20+lumen1) unstable; urgency=medium
+
+  * Add the opt-in standalone appliance profile, login unit and logind-
+    backed idle inhibitor.
+
+ -- bits <bigbits@hackx.cc>  Mon, 30 Nov 2026 13:29:55 +0800
+
 openkylin-xr-integration (0.1.20) unstable; urgency=medium
 
   * Use the existing thermal policy and rated operating points for XR.

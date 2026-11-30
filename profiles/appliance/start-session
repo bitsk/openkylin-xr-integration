@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+systemctl --user start xr-appliance-screensaver.service
+exec /usr/bin/xr-session desktop --profile "${XDG_CONFIG_HOME:-$HOME/.config}/xr/native-desktop.json"

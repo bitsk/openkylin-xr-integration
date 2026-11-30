@@ -1,0 +1,6 @@
+profiles/appliance/profile.json usr/share/xr/profiles/standalone-appliance
+profiles/appliance/plan usr/share/xr/profiles/standalone-appliance
+profiles/appliance/start-session usr/lib/xr/appliance
+profiles/appliance/screensaver usr/lib/xr/appliance
+profiles/appliance/xr-login@.service usr/lib/systemd/system
+profiles/appliance/xr-appliance-screensaver.service usr/lib/systemd/user

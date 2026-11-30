@@ -1,0 +1,49 @@
+#!/usr/bin/python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+import argparse
+import fnmatch
+import json
+import os
+from pathlib import Path
+import subprocess
+
+parser = argparse.ArgumentParser(description="Resolve the standalone XR plan against an image")
+parser.add_argument("root", type=Path)
+args = parser.parse_args()
+root = args.root.resolve(strict=True)
+profile = json.loads(Path(__file__).with_name("profile.json").read_text())
+database = root / "var/lib/dpkg"
+query = ["dpkg-query", "--admindir=" + str(database)]
+rows = subprocess.check_output(query + ["-W", "-f=${Package}\t${db:Status-Status}\n"],
+                               text=True).splitlines()
+installed = {line.split("\t")[0] for line in rows if line.endswith("\tinstalled")}
+protected = {name for name in installed
+             if any(fnmatch.fnmatchcase(name, pat) for pat in profile["protect_installed"])}
+owners = subprocess.check_output(query + ["-S", *profile["protect_file_owners"]], text=True)
+for line in owners.splitlines():
+    packages, _ = line.split(": ", 1)
+    protected.update(name.split(":")[0] for name in packages.split(", "))
+if not (root / "usr/share/glib-2.0/schemas/gschemas.compiled").is_file():
+    parser.error("Image has no compiled GSettings schema database")
+arch = subprocess.check_output(query + ["-W", "-f=${Architecture}", "dpkg"], text=True)
+requested = [name for name in profile["remove"] if name in installed]
+removed = []
+if requested:
+    apt = ["apt-get", "--simulate", "--no-download", "-o", "Debug::NoLocking=true",
+           "-o", "APT::Architecture=" + arch, "-o", "Dir::State::status=" + str(database / "status"),
+           "-o", "Dir::State::lists=" + str(root / "var/lib/apt/lists"),
+           "-o", "Dir::State::extended_states=" + str(root / "var/lib/apt/extended_states"),
+           "-o", "Dir::Etc::sourcelist=" + str(root / "etc/apt/sources.list"),
+           "-o", "Dir::Etc::sourceparts=" + str(root / "etc/apt/sources.list.d"),
+           "remove", *requested]
+    result = subprocess.check_output(apt, text=True, env={**os.environ, "LC_ALL": "C"})
+    if any(line.startswith("Inst ") for line in result.splitlines()):
+        parser.error("APT removal plan also installs packages")
+    removed = [line.split()[1].split(":")[0] for line in result.splitlines() if line.startswith("Remv ")]
+conflict = protected.intersection(removed)
+if conflict:
+    parser.error("APT would remove protected packages: " + ", ".join(sorted(conflict)))
+print(json.dumps({"id": profile["id"], "architecture": arch,
+                  "remove": removed, "protected": sorted(protected),
+                  "mask_system": profile["mask_system"], "mask_user": profile["mask_user"],
+                  "start_xdg_autostart": profile["start_xdg_autostart"]}, indent=2))

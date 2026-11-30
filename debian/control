@@ -66,3 +66,11 @@ Description: Native openKylin XR desktop component closure
  Selects the independently packaged native desktop, tracking consumers and
  sole device producer. Private calibration and upstream SteamVR resources
  are imported explicitly. Package installation does not activate XR.
+
+Package: openkylin-xr-appliance-profile
+Architecture: all
+Depends: ${misc:Depends}, python3, python3-dbus, python3-gi, gir1.2-glib-2.0,
+ libpam-systemd, dbus-user-session, polkitd, xr-session-manager (>= 0.3.33+lumen1)
+Description: Optional standalone XR image and login profile
+ Offline image plan, PAM login unit and session idle inhibition for standalone
+ hardware. Installation leaves activation to the image builder.
