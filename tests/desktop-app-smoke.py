@@ -90,6 +90,10 @@ def main():
         active = [w for w in snap["windows"] if identity(w) not in baseline and w["mapped"]
                   and int(w.get("last_frame_id") or 0) > 0
                   and (selector.fullmatch(w["app_id"] or "") or selector.fullmatch(w["title"] or ""))]
+        if args.case == "peony":
+            warnings = [w for w in active if w["app_id"] == "peony" and w["title"] == "Warning"]
+            if len(warnings) == 1:
+                return warnings[0]
         if len(active) > 1:
             raise RuntimeError("ambiguous window match; supply a unique title or app_id")
         return active[0] if active else None
@@ -98,12 +102,20 @@ def main():
         proc = subprocess.Popen(cmd, env=env, stdout=log, stderr=subprocess.STDOUT,
                                 start_new_session=True)
         try:
+            def close_window(w):
+                key = identity(w)
+                result = request("WindowIntent", {"intent": "close", "surface_id": key[1],
+                                                  "window_server_generation": key[0]})
+                _, closed = wait_snapshot(lambda s: all(identity(x) != key for x in s["windows"]),
+                                          "removal of the selected window")
+                return result, closed
+
             w, opened = wait_snapshot(mapped, "the selected mapped window with a frame")
-            key = identity(w)
-            result = request("WindowIntent", {"intent": "close", "surface_id": key[1],
-                                              "window_server_generation": key[0]})
-            _, closed = wait_snapshot(lambda s: all(identity(x) != key for x in s["windows"]),
-                                      "removal of the selected window")
+            closed_warning = args.case == "peony" and w["app_id"] == "peony" and w["title"] == "Warning"
+            if closed_warning:
+                close_window(w)
+                w, opened = wait_snapshot(mapped, "the Peony main window with a frame")
+            result, closed = close_window(w)
             stats = {name: closed["stats"].get(name, 0) - before["stats"].get(name, 0) for name in
                      ("shm_commits", "dmabuf_commits", "buffer_releases", "protocol_errors")}
             if not stats["dmabuf_commits"] and not stats["shm_commits"]:
@@ -113,6 +125,8 @@ def main():
             summary = {"case": args.case, "matched_app_id": w["app_id"], "role": w["role"],
                        "first_observed_frame": w["last_frame_id"], "size": [w["width"], w["height"]],
                        "removed": True, "session_counter_deltas": stats}
+            if args.case == "peony":
+                summary["closed_warning"] = closed_warning
             (work / "private-snapshots.json").write_text(
                 json.dumps([before, opened, result, closed], ensure_ascii=False) + "\n")
             print(json.dumps(summary, ensure_ascii=False, sort_keys=True))
