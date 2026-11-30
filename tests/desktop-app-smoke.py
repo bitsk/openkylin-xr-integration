@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import signal
 import subprocess
+import sys
 import time
 
 
@@ -19,6 +20,8 @@ def main():
     parser.add_argument("--work", type=Path, required=True, help="new directory for this run")
     parser.add_argument("--match", required=True, help="full regex for app_id or title")
     parser.add_argument("--timeout", type=float, default=40)
+    parser.add_argument("--observe-mapped", action="store_true",
+                        help="emit a mapped event, then read 'close' on stdin before requesting closure")
     parser.add_argument("command", nargs=argparse.REMAINDER,
                         help="optional -- executable and arguments")
     args = parser.parse_args()
@@ -115,7 +118,25 @@ def main():
             if closed_warning:
                 close_window(w)
                 w, opened = wait_snapshot(mapped, "the Peony main window with a frame")
+            if args.observe_mapped:
+                print(json.dumps({"event": "mapped", "app_id": w["app_id"], "role": w["role"],
+                                  "size": [w["width"], w["height"]], "first_frame": w["last_frame_id"]}),
+                      flush=True)
+                if sys.stdin.readline() != "close\n":
+                    raise RuntimeError("FD observer did not complete its open-window measurement")
             result, closed = close_window(w)
+            exit_mode = "natural"
+            try:
+                proc.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                exit_mode = "SIGTERM_after_window_removal"
+                os.killpg(proc.pid, signal.SIGTERM)
+                try:
+                    proc.wait(timeout=3)
+                except subprocess.TimeoutExpired:
+                    exit_mode = "SIGKILL_after_window_removal"
+                    os.killpg(proc.pid, signal.SIGKILL)
+                    proc.wait(timeout=3)
             stats = {name: closed["stats"].get(name, 0) - before["stats"].get(name, 0) for name in
                      ("shm_commits", "dmabuf_commits", "buffer_releases", "protocol_errors")}
             if not stats["dmabuf_commits"] and not stats["shm_commits"]:
@@ -125,6 +146,7 @@ def main():
             summary = {"case": args.case, "matched_app_id": w["app_id"], "role": w["role"],
                        "first_observed_frame": w["last_frame_id"], "size": [w["width"], w["height"]],
                        "removed": True, "session_counter_deltas": stats}
+            summary["application_exit"] = {"mode": exit_mode, "returncode": proc.returncode}
             if args.case == "peony":
                 summary["closed_warning"] = closed_warning
             (work / "private-snapshots.json").write_text(
