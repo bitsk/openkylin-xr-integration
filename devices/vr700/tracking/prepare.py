@@ -109,8 +109,10 @@ def main():
             controller['camera_env'].get('A081_CONTROLLER_EXPOSURE_PROFILE') == 'kernel-three-phase'):
         parser.error('Free-running capture cannot use the MIX external-FSIN AE/three-phase protocol')
     hand = dict(resources['hand_tracking'])
-    if hand.get('camera_exposure_profile') != 'vr700-fixed-controls-v1':
-        parser.error('VR700 hand input requires the explicit fixed-controls exposure profile')
+    hand_exposure = ('kernel-phase2' if controller['camera_env'].get(
+        'A081_CONTROLLER_EXPOSURE_PROFILE') == 'kernel-three-phase' else 'vr700-fixed-controls-v1')
+    if hand.get('camera_exposure_profile') != hand_exposure:
+        parser.error('Hand exposure profile must match the selected shared-camera controls')
     hand.update(schema=1, backend='quest-dsp',
                 calibration=prefix + '/tracking/input-config/calibration.xml',
                 rpc_daemon='/usr/bin/xr-hexagonrpcd',

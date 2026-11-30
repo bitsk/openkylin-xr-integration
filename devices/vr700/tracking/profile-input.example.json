@@ -118,7 +118,8 @@
     "input_socket": "/run/xr-vr700-controller-input-live/input.sock",
     "camera_env": {
       "A081_CONTROLLER_INPUT_SOCKET": "/run/xr-vr700-controller-input-live/input.sock",
-      "A081_CONTROLLER_SHARED_CDSP": "1"
+      "A081_CONTROLLER_SHARED_CDSP": "1",
+      "A081_CONTROLLER_EXPOSURE_PROFILE": "kernel-three-phase"
     },
     "radio_argv": [
       "/usr/bin/xr-controller-uart",
@@ -134,7 +135,7 @@
     ]
   },
   "hand_tracking": {
-    "camera_exposure_profile": "vr700-fixed-controls-v1",
+    "camera_exposure_profile": "kernel-phase2",
     "assets": "/var/lib/xr-hand-tracking/vr700/quest",
     "runtime_root": "/opt/xr/vr700/session/tracking/stock-runtime/qcom",
     "threads": 2,
