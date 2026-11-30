@@ -40,4 +40,26 @@ dbus-run-session -- /usr/bin/python3 tests/idle-inhibit-session.py ./profiles/ap
 
 Two runs passed with a private session bus and a real system logind. A host session ran as a regular user. An openKylin ARM64 systemd guest ran under QEMU with a disposable root. Both runs observed zero initial inhibitors, two live locks, denial of the foreign cookie, one remaining lock after explicit release, and zero after owner disconnect. The target image's login unit also passed systemd unit verification.
 
-The stock Polkit authority remains present. No spatial authentication agent is registered by this draft. The protocol needs a trusted physical input decision bound to the active login session, requesting subject, action, authentication cookie and one authorization prompt. The current session interfaces cannot attest that decision. Spatial unlock, Polkit approvals, compositor notifications, portals and the application launch suite still require end-to-end tests in the selected image. Physical login, display ownership and headset acceptance remain open.
+### Polkit challenge lifecycle prototype
+
+Run the opt-in agent in a disposable, local, active PAM/logind seat with the stock system D-Bus and Polkit services. The test takes the agent registration for that login, so use a dedicated session. Installation of the appliance package leaves the system's existing Polkit agent in place.
+
+```sh
+/usr/bin/python3 tests/polkit/session.py tests/polkit/agent
+```
+
+The authority begins an actual `org.freedesktop.policykit.exec` request. The agent verifies the authority's D-Bus owner, checks logind seat activity and user ownership, and pins the requesting process with a pidfd. The authority cookie stays private. The launching process receives a fresh challenge nonce, action and requesting identity over its inherited anonymous Unix socketpair. It can cancel that challenge. A stale nonce and a client-generated approval are both rejected. Cancellation by the authority, removal of the requesting process, loss of the active seat and shutdown retire the challenge.
+
+The host remote login failed the local-seat check before registering. The non-root ARM64 guest exercised the actual authority, local seat, distinct nonces and rejected foreign D-Bus callback. A physical controller hit on a compositor-protected card, secure credential collection and successful Polkit/PAM authorization remain outstanding. The prototype supplies no authorization response and ships outside the installed session. Spatial unlock, portals and physical headset acceptance remain open.
+
+### Application smoke on an isolated XR desktop
+
+Set `XDG_RUNTIME_DIR` and `WAYLAND_DISPLAY` for the running test session. For the X11 case, also set `DISPLAY` from the test provider's Xwayland announcement. Use an unprivileged test account, a private session bus and a fresh output directory per invocation.
+
+```sh
+dbus-run-session -- /usr/bin/python3 tests/desktop-app-smoke.py \
+  --shellctl "$SHELLCTL" --socket "$SHELL_SOCKET" --case gtk \
+  --match '(?i).*pluma.*|.*Lumen-document.*' --work "$OUTPUT/gtk"
+```
+
+The other cases are `qt` (kylin-calculator), `peony` (a fresh directory), `browser` (Firefox with a separate profile and local HTML) and `x11` (kylin-calculator via Qt/xcb). Supply a full regular expression for the observed application ID or unique window title in the selected locale. The test checks a new mapped window with an actual frame, requests close on that window's generation and surface ID and awaits removal. It records the session's buffer commit/release and protocol error deltas. Private snapshots and client logs remain in the output directory. These checks measure application surface delivery and teardown. Menu interactions, accessibility, portals and wearer-visible fidelity need separate observations.
