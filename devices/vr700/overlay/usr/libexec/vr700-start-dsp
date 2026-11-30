@@ -63,15 +63,23 @@ def processors_for_board():
     root = Path('/usr/lib/firmware/xr/vr700')
     if Path('/sys/module/firmware_class/parameters/path').read_text().strip() != str(root):
         raise RuntimeError('VR700 firmware_class.path is not selected')
-    processors = {}
-    for entry in Path('/sys/class/remoteproc').glob('remoteproc*'):
-        name = (entry / 'name').read_text().strip()
-        if name in ('slpi', 'cdsp'):
-            if name in processors:
-                raise RuntimeError('ambiguous remote processor: ' + name)
-            processors[name] = entry
-    if set(processors) != {'slpi', 'cdsp'}:
-        raise RuntimeError('SLPI and CDSP must both be registered')
+    deadline = time.monotonic() + 10
+    while True:
+        processors = {}
+        for entry in Path('/sys/class/remoteproc').glob('remoteproc*'):
+            try:
+                name = (entry / 'name').read_text().strip()
+            except FileNotFoundError:
+                continue
+            if name in ('slpi', 'cdsp'):
+                if name in processors:
+                    raise RuntimeError('ambiguous remote processor: ' + name)
+                processors[name] = entry
+        if set(processors) == {'slpi', 'cdsp'}:
+            break
+        if time.monotonic() >= deadline:
+            raise RuntimeError('SLPI and CDSP did not both register within 10s')
+        time.sleep(.1)
     # Validate both selections before starting either remote processor.
     for name, entry in processors.items():
         firmware = 'qcom/sm8250/iqiyi/vr700/' + name + '.mdt'
