@@ -35,21 +35,16 @@ def start_processor(name, entry):
         time.sleep(2)
 
 
-def wait_sdsp_node(entry):
+def wait_fastrpc_node(processor, entry, node):
     deadline = time.monotonic() + 10
-    node = Path('/dev/fastrpc-sdsp')
-    print('Waiting for SLPI FastRPC character device', flush=True)
     while True:
         state = (entry / 'state').read_text().strip()
         if state != 'running':
-            raise RuntimeError('SLPI stopped while waiting for FastRPC device: ' + state)
+            raise RuntimeError(f'{processor} stopped before {node} was ready: {state}')
         if node.is_char_device():
-            print('SLPI FastRPC character device ready', flush=True)
             return
         if time.monotonic() >= deadline:
-            raise RuntimeError('SLPI FastRPC character device not ready within 10s')
-        # The remoteproc running state can precede FastRPC device creation.
-        # Let After=vr700-slpi.service depend on the actual node, not a delay.
+            raise RuntimeError(f'{node} did not appear within 10 seconds')
         time.sleep(0.1)
 
 
@@ -92,7 +87,8 @@ def processors_for_board():
     return processors
 
 
-def sdsp_owners():
+def fastrpc_owners(domain):
+    devices = {f"/dev/fastrpc-{domain}", f"/dev/fastrpc-{domain}-secure"}
     owners = []
     for process in Path('/proc').iterdir():
         if not process.name.isdecimal():
@@ -101,7 +97,7 @@ def sdsp_owners():
             held = False
             for fd in (process / 'fd').iterdir():
                 try:
-                    held |= str(fd.readlink()) in ('/dev/fastrpc-sdsp', '/dev/fastrpc-sdsp-secure')
+                    held |= str(fd.readlink()) in devices
                 except FileNotFoundError:
                     pass
             if held:
@@ -120,7 +116,7 @@ def wait_sensors(processors):
         state = (processors['slpi'] / 'state').read_text().strip()
         if state != 'running':
             raise RuntimeError('SLPI stopped during registry readiness: ' + state)
-        owners = sdsp_owners()
+        owners = fastrpc_owners('sdsp')
         if len(owners) > 1:
             raise RuntimeError('multiple SDSP owners; refusing CDSP startup: ' + str(owners))
         if owners:
@@ -153,12 +149,27 @@ def wait_sensors(processors):
 
 
 def main():
-    if len(sys.argv) != 2 or sys.argv[1] not in ('slpi', 'cdsp', 'verify', 'check-sdsp-free', 'wait-sensors'):
-        raise RuntimeError('usage: vr700-start-dsp slpi|cdsp|verify|check-sdsp-free|wait-sensors')
+    actions = ('slpi', 'cdsp', 'verify', 'check-sdsp-free', 'wait-sensors',
+               'tracking-cdsp-start', 'tracking-cdsp-stop')
+    if len(sys.argv) != 2 or sys.argv[1] not in actions:
+        raise SystemExit('Choose an action: ' + ', '.join(actions))
     processors = processors_for_board()
     phase = sys.argv[1]
+    if phase.startswith('tracking-cdsp-'):
+        cdsp = processors['cdsp']
+        owners = fastrpc_owners('cdsp')
+        if owners:
+            raise RuntimeError('CDSP still has FastRPC clients: ' + str(owners))
+        if phase == 'tracking-cdsp-start':
+            start_processor('cdsp', cdsp)
+            wait_fastrpc_node('cdsp', cdsp, Path('/dev/fastrpc-cdsp'))
+        elif (cdsp / 'state').read_text().strip() == 'running':
+            (cdsp / 'state').write_text('stop\n')
+            if (cdsp / 'state').read_text().strip() != 'offline':
+                raise RuntimeError('CDSP did not stop after tracking')
+        return
     if phase == 'check-sdsp-free':
-        owners = sdsp_owners()
+        owners = fastrpc_owners('sdsp')
         if owners:
             raise RuntimeError('SDSP already owned; refusing a duplicate resident: ' + str(owners))
         return
@@ -173,8 +184,8 @@ def main():
         print('SLPI and CDSP running; sensor/pose acceptance is separate', flush=True)
         return
     start_processor(phase, processors[phase])
-    if phase == 'slpi':
-        wait_sdsp_node(processors[phase])
+    node = Path('/dev/fastrpc-sdsp' if phase == 'slpi' else '/dev/fastrpc-cdsp')
+    wait_fastrpc_node(phase, processors[phase], node)
     print(phase + ': running', flush=True)
 
 
