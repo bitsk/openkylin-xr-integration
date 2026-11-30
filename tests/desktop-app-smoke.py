@@ -104,7 +104,7 @@ def main():
                                               "window_server_generation": key[0]})
             _, closed = wait_snapshot(lambda s: all(identity(x) != key for x in s["windows"]),
                                       "removal of the selected window")
-            stats = {name: closed["stats"][name] - before["stats"][name] for name in
+            stats = {name: closed["stats"].get(name, 0) - before["stats"].get(name, 0) for name in
                      ("shm_commits", "dmabuf_commits", "buffer_releases", "protocol_errors")}
             if not stats["dmabuf_commits"] and not stats["shm_commits"]:
                 raise RuntimeError("no buffer commit recorded in the observation interval")
