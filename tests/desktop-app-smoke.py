@@ -119,7 +119,7 @@ def main():
                 close_window(w)
                 w, opened = wait_snapshot(mapped, "the Peony main window with a frame")
             if args.observe_mapped:
-                print(json.dumps({"event": "mapped", "app_id": w["app_id"], "role": w["role"],
+                print("XR_SMOKE_MAPPED=" + json.dumps({"event": "mapped", "app_id": w["app_id"], "role": w["role"],
                                   "size": [w["width"], w["height"]], "first_frame": w["last_frame_id"]}),
                       flush=True)
                 if sys.stdin.readline() != "close\n":
@@ -151,7 +151,7 @@ def main():
                 summary["closed_warning"] = closed_warning
             (work / "private-snapshots.json").write_text(
                 json.dumps([before, opened, result, closed], ensure_ascii=False) + "\n")
-            print(json.dumps(summary, ensure_ascii=False, sort_keys=True))
+            print(("XR_SMOKE_RESULT=" if args.observe_mapped else "") + json.dumps(summary, ensure_ascii=False, sort_keys=True), flush=True)
         finally:
             # Single-instance apps can keep the original process alive after closing its window.
             if proc.poll() is None:
