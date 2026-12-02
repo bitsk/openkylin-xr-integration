@@ -75,7 +75,8 @@
           "/usr/bin/xr-system-ui",
           "run",
           "--socket",
-          "/run/user/1000/xr-desktop/shell.sock"
+          "/run/user/1000/xr-desktop/shell.sock",
+          "--start-collapsed"
         ]
       }
     ]
