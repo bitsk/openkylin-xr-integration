@@ -1,3 +1,9 @@
+openkylin-xr-integration (0.1.20+lumen6) unstable; urgency=medium
+
+  * Use the session owner bus for workbench activation and shutdown.
+
+ -- bits <bigbits@hackx.cc>  Wed, 02 Dec 2026 23:11:02 +0800
+
 openkylin-xr-integration (0.1.20+lumen5) unstable; urgency=medium
 
   * Couple the authenticated LAN workbench and its preview taps to the native MIX desktop.
