@@ -4,3 +4,5 @@ profiles/appliance/start-session usr/lib/xr/appliance
 profiles/appliance/screensaver usr/lib/xr/appliance
 profiles/appliance/xr-login@.service usr/lib/systemd/system
 profiles/appliance/xr-appliance-screensaver.service usr/lib/systemd/user
+devices/a081/lumen/desktop.json usr/share/xr/lumen/mix/
+devices/a081/lumen/xr-lumen-session.service usr/lib/systemd/system/

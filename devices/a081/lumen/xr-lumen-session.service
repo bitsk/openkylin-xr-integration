@@ -1,0 +1,19 @@
+[Unit]
+Description=Lumen native MIX spatial desktop
+Requires=user@1000.service systemd-logind.service
+After=user@1000.service systemd-logind.service systemd-user-sessions.service
+Conflicts=display-manager.service
+AssertPathExists=/etc/xr/lumen/tracking.json
+AssertPathExists=/opt/qiyu-passthrough-motion/private-calibration.json
+
+[Service]
+Type=exec
+Slice=xr-realtime.slice
+ExecStartPre=/usr/bin/install -d -o mix -g mix -m 0700 /run/user/1000/xr-desktop
+ExecStart=/usr/bin/xr-session desktop --profile /usr/share/xr/lumen/mix/desktop.json
+TimeoutStopSec=90
+LimitRTPRIO=90
+KillMode=mixed
+
+[Install]
+WantedBy=multi-user.target

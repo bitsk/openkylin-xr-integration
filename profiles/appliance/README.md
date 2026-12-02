@@ -63,3 +63,22 @@ dbus-run-session -- /usr/bin/python3 tests/desktop-app-smoke.py \
 ```
 
 The other cases are `qt` (kylin-calculator), `peony` (a fresh directory), `browser` (Firefox with a separate profile and local HTML) and `x11` (kylin-calculator via Qt/xcb). Supply a full regular expression for the observed application ID or unique window title in the selected locale. The test checks a new mapped window with an actual frame, requests close on that window's generation and surface ID and awaits removal. It records the session's buffer commit/release and protocol error deltas. Private snapshots and client logs remain in the output directory. These checks measure application surface delivery and teardown. Menu interactions, accessibility, portals and wearer-visible fidelity need separate observations.
+
+## Native MIX image
+
+The MIX image enables `xr-lumen-session.service` in multi-user mode. It runs
+the existing root-owned session supervisor with a direct desktop profile.
+The supervisor starts one shared hardware tracker and drops privileges for
+the compositor and desktop clients. Only the designated QSP1 reader receives
+the camera group. The Direct compositor starts with `--atw` on KMS. Settings
+and the managed cognitive workers use their existing user sockets. The system
+service and the dynamically generated tracker use the packaged realtime
+slice. The image installs the session identity and the private hardware
+profile separately from this package.
+
+The hardware provisioning profile must use the `mix` account (UID 1000),
+the `xr-lumen-tracking.service` owner, the application scene mode and its
+private QSP1 reader GID. The image must import the matching per-headset
+calibration before the first physical session. Systemd checks the two private
+configuration inputs at startup. A fresh installation leaves activation under
+the image builder's control.
