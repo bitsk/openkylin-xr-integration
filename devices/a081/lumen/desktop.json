@@ -27,7 +27,10 @@
       "TU_A081_KMS_DEVICE": "/dev/dri/by-path/platform-ae01000.display-controller-card",
       "TU_A081_THREE_IMAGES": "1",
       "TU_A081_QUERY_SLEEP_US": "20",
-      "TU_DEBUG": "a081-ccu-depth"
+      "TU_DEBUG": "a081-ccu-depth",
+      "GDK_BACKEND": "wayland,x11",
+      "QT_QPA_PLATFORM": "wayland;xcb",
+      "XR_RUNTIME_JSON": "/usr/share/openxr/1/openxr_monado.json"
     },
     "children": [
       {
@@ -53,7 +56,8 @@
           "--socket-name",
           "xr-wayland-0",
           "--shell-socket",
-          "/run/user/1000/xr-desktop/shell.sock"
+          "/run/user/1000/xr-desktop/shell.sock",
+          "--xwayland"
         ],
         "ready_socket": "/run/user/1000/xr-wayland-0"
       },
