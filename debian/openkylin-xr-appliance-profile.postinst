@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+
+# The compact root carries the registered MIME definitions from the distro.
+# Build their binary database on fresh installations and in-place upgrades.
+if [ "$1" = configure ]; then
+    /usr/bin/update-mime-database /usr/share/mime
+fi
+
+#DEBHELPER#
