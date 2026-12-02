@@ -57,7 +57,7 @@
           "xr-wayland-0",
           "--shell-socket",
           "/run/user/1000/xr-desktop/shell.sock",
-          "--xwayland"
+          "--xwayland=shm"
         ],
         "ready_socket": "/run/user/1000/xr-wayland-0"
       },

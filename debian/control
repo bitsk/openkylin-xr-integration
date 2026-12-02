@@ -71,6 +71,7 @@ Package: openkylin-xr-appliance-profile
 Architecture: all
 Depends: ${misc:Depends}, python3, python3-dbus, python3-gi, gir1.2-glib-2.0,
  libpam-systemd, dbus-user-session, polkitd, shared-mime-info, ca-certificates, xr-session-manager (>= 0.3.33+lumen1)
+Breaks: xr-window-server (<< 0.1.17+lumen1+mix3)
 Description: Optional standalone XR image and login profile
  Offline image plan, PAM login unit and session idle inhibition for standalone
  hardware. Installation leaves activation to the image builder.

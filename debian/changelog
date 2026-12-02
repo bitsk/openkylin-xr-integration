@@ -1,3 +1,9 @@
+openkylin-xr-integration (0.1.20+lumen9+mix2) unstable; urgency=medium
+
+  * Use the supported SHM path for MIX X11 desktop windows.
+
+ -- bits <bigbits@hackx.cc>  Thu, 03 Dec 2026 01:24:25 +0800
+
 openkylin-xr-integration (0.1.20+lumen9) unstable; urgency=medium
 
   * Start the MIX audio graph and restore session-user state ownership.
