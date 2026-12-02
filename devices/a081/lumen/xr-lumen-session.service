@@ -11,6 +11,7 @@ Type=exec
 Slice=xr-realtime.slice
 ExecStartPre=/usr/bin/install -d -o mix -g mix -m 0700 /run/user/1000/xr-desktop
 ExecStartPre=/usr/bin/install -d -o mix -g mix -m 0700 /run/user/1000/xr-monitor/capture /run/mix-camera-preview
+ExecStartPre=/usr/bin/setpriv --reuid=mix --regid=mix --init-groups /usr/bin/mkdir -p /var/lib/xr-session/Videos /var/lib/xr-session/.local/state/xr/logs
 ExecStartPost=/usr/bin/setpriv --reuid=mix --regid=mix --init-groups /usr/bin/env XDG_RUNTIME_DIR=/run/user/1000 /usr/bin/systemctl --user --no-block start xr-debug-console.service
 ExecStopPost=/usr/bin/setpriv --reuid=mix --regid=mix --init-groups /usr/bin/env XDG_RUNTIME_DIR=/run/user/1000 /usr/bin/systemctl --user --no-block stop xr-debug-console.service
 ExecStart=/usr/bin/xr-session desktop --profile /usr/share/xr/lumen/mix/desktop.json

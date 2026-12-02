@@ -1,3 +1,9 @@
+openkylin-xr-integration (0.1.20+lumen7) unstable; urgency=medium
+
+  * Create user-owned workbench libraries on first start.
+
+ -- bits <bigbits@hackx.cc>  Wed, 02 Dec 2026 23:13:17 +0800
+
 openkylin-xr-integration (0.1.20+lumen6) unstable; urgency=medium
 
   * Use the session owner bus for workbench activation and shutdown.
