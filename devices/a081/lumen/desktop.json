@@ -53,6 +53,12 @@
       },
       {
         "argv": [
+          "/usr/bin/fcitx5",
+          "-D"
+        ]
+      },
+      {
+        "argv": [
           "/usr/bin/xr-dock",
           "--socket",
           "/run/user/1000/xr-desktop/shell.sock"
