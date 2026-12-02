@@ -6,3 +6,4 @@ profiles/appliance/xr-login@.service usr/lib/systemd/system
 profiles/appliance/xr-appliance-screensaver.service usr/lib/systemd/user
 devices/a081/lumen/desktop.json usr/share/xr/lumen/mix/
 devices/a081/lumen/xr-lumen-session.service usr/lib/systemd/system/
+devices/a081/lumen/90-xr-lumen.conf usr/lib/environment.d/
