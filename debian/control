@@ -28,7 +28,7 @@ Description: A081 tracking resources and VR backend selection
 
 Package: openkylin-xr-base
 Architecture: all
-Depends: ${misc:Depends}, libopenxr-loader1, pipewire, wireplumber
+Depends: ${misc:Depends}, libopenxr-loader1, bluez, pipewire, wireplumber, libspa-0.2-bluetooth
 Description: XR common runtime integration
  Independently maintained XR component for openKylin integration.
 
