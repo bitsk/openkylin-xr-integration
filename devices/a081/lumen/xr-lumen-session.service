@@ -9,7 +9,7 @@ AssertPathExists=/opt/qiyu-passthrough-motion/private-calibration.json
 [Service]
 Type=exec
 Slice=xr-realtime.slice
-ExecStartPre=/usr/lib/xr/openkylin-xr-integration/devices/a081/lumen/office-desktops.py
+ExecStartPre=/usr/libexec/xr-appliance/office-desktops.py
 ExecStartPre=/usr/bin/install -d -o mix -g mix -m 0700 /run/user/1000/xr-desktop
 ExecStartPre=/usr/bin/install -d -o mix -g mix -m 0700 /run/user/1000/xr-monitor/capture /run/mix-camera-preview
 ExecStartPre=/usr/bin/setpriv --reuid=mix --regid=mix --init-groups /usr/bin/mkdir -p /var/lib/xr-session/Videos /var/lib/xr-session/.local/state/xr/logs
