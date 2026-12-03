@@ -32,11 +32,11 @@ Depends: ${misc:Depends}, libopenxr-loader1, bluez, pipewire, wireplumber, libsp
 Description: XR common runtime integration
  Independently maintained XR component for openKylin integration.
 
-Package: openkylin-xr-streaming
+Package: openkylin-xr-companion
 Architecture: all
-Depends: ${misc:Depends}, openkylin-xr-base, wivrn, wayvr, openkylin-xr-panel
-Description: XR streaming desktop package selection
- Independently maintained XR component for openKylin integration.
+Depends: ${misc:Depends}, wivrn-server, libopenxr-loader1, avahi-daemon, xr-shell-session, xr-shell, xr-window-server, xr-dock, xr-system-ui, xr-settings, xr-lumen-session, xr-environment-qingkong, xr-environment-aether, xr-spatial-style-ukui, xr-diagnostic-tools
+Description: Lumen wireless spatial desktop for an existing workstation
+ Starts a private spatial desktop using the logged-in user's WiVRn runtime.
 
 Package: openkylin-xr-debug
 Architecture: all
