@@ -8,6 +8,8 @@ ConditionPathExists=/etc/xr/vr700-session.json
 [Service]
 Type=exec
 RuntimeDirectory=xr-vr700-profile
+# Keep the desktop user manager alive after maintenance logins close.
+ExecStartPre=/usr/bin/loginctl enable-linger xr
 ExecStartPre=/usr/libexec/xr-lumen-vr700/prepare-tracking
 ExecStartPre=/usr/bin/install -d -o xr -g xr -m 0700 /run/user/1000/xr-desktop /run/user/1000/xr-monitor/capture
 ExecStartPre=-/usr/bin/setpriv --reuid=xr --regid=xr --init-groups /usr/bin/env XDG_RUNTIME_DIR=/run/user/1000 /usr/bin/systemctl --user stop kylin-wlcom.service
