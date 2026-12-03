@@ -1,3 +1,9 @@
+openkylin-xr-integration (0.1.20+lumen10) unstable; urgency=medium
+
+  * Launch the installed office suites with their spatial desktop labels and input methods.
+
+ -- bits <bigbits@hackx.cc>  Thu, 03 Dec 2026 09:02:56 +0800
+
 openkylin-xr-integration (0.1.20+lumen9+mix2) unstable; urgency=medium
 
   * Use the supported SHM path for MIX X11 desktop windows.
