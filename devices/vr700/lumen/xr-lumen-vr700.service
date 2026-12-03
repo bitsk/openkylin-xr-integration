@@ -1,7 +1,7 @@
 [Unit]
 Description=Lumen native VR700 spatial desktop
-Requires=user@1000.service systemd-logind.service vr700-alpha-provision.service
-After=user@1000.service systemd-user-sessions.service vr700-alpha-provision.service
+Requires=user@1000.service systemd-logind.service vr700-alpha-provision.service vr700-dsp.service
+After=user@1000.service systemd-user-sessions.service vr700-alpha-provision.service vr700-dsp.service
 Conflicts=display-manager.service xr-vr700.service
 ConditionPathExists=/etc/xr/vr700-session.json
 
@@ -17,4 +17,4 @@ TimeoutStopSec=90
 KillMode=mixed
 
 [Install]
-WantedBy=vr700-alpha-xr.target
+WantedBy=xr-lumen-vr700.target

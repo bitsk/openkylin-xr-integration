@@ -1,3 +1,9 @@
+openkylin-xr-integration (0.1.20+lumen13) unstable; urgency=medium
+
+  * Order the VR700 native boot target after the board DSP services.
+
+ -- bits <bigbits@hackx.cc>  Thu, 03 Dec 2026 18:45:05 +0800
+
 openkylin-xr-integration (0.1.20+lumen12) unstable; urgency=medium
 
   * Package native Direct desktop startup for a provisioned VR700.

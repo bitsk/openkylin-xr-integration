@@ -1,0 +1,5 @@
+[Unit]
+Description=VR700 native spatial desktop
+Requires=multi-user.target xr-lumen-vr700.service
+After=multi-user.target xr-lumen-vr700.service
+AllowIsolate=yes
