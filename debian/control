@@ -78,7 +78,7 @@ Description: Optional standalone XR image and login profile
 
 Package: xr-lumen-vr700-profile
 Architecture: all
-Depends: ${misc:Depends}, python3, xr-session-manager (>= 0.3.42+lumen1), xr-lumen-session,
+Depends: ${misc:Depends}, python3, openkylin-xr-base, xr-session-manager (>= 0.3.42+lumen1), xr-lumen-session,
  xr-shell-direct, xr-window-server, xr-dock, xr-system-ui, fcitx5, xr-environment-aether,
  xr-monado-native-runtime, xr-mesa-vulkan-drivers (>= 26.3.0+xr7)
 Description: Lumen native desktop profile for a provisioned VR700
