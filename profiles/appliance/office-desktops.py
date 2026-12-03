@@ -1,7 +1,8 @@
 #!/usr/bin/python3
 """Use the installed office desktop metadata, preserving its MIME types, actions and icons."""
 from pathlib import Path
-import re
+import configparser
+import sys
 
 OFFICE = {
     'libreoffice-writer': ('文字处理', 'SAL_USE_VCLPLUGIN=gtk3 GTK_IM_MODULE=fcitx'),
@@ -34,5 +35,35 @@ def configure(source, target):
         tmp.write_text('\n'.join(lines) + '\n')
         tmp.replace(dest)
 
+def enable_pinyin(home):
+    """Seed the user's normal input group once without resetting any preferences."""
+    directory = home / '.config/fcitx5'
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    marker = directory / '.xr-office-initialized'
+    if marker.exists():
+        return
+    path = directory / 'profile'
+    profile = configparser.ConfigParser(interpolation=None)
+    profile.optionxform = str
+    profile.read(path)
+    if not profile.has_section('Groups/0'):
+        profile['Groups/0'] = {'Name': 'Default', 'Default Layout': 'us', 'DefaultIM': 'keyboard-us'}
+        profile['Groups/0/Items/0'] = {'Name': 'keyboard-us', 'Layout': ''}
+        profile['GroupOrder'] = {'0': 'Default'}
+    for group in [k for k in profile if k.startswith('Groups/') and k.count('/') == 1]:
+        prefix = group + '/Items/'
+        items = [k for k in profile if k.startswith(prefix)]
+        if not any(profile[k].get('Name') == 'pinyin' for k in items):
+            n = max((int(k[len(prefix):]) for k in items), default=-1) + 1
+            profile[prefix + str(n)] = {'Name': 'pinyin', 'Layout': ''}
+    tmp = path.with_suffix('.new')
+    with tmp.open('w') as stream:
+        profile.write(stream, space_around_delimiters=False)
+    tmp.replace(path)
+    marker.touch(mode=0o600)
+
 if __name__ == '__main__':
-    configure(Path('/usr/share/applications'), Path('/run/xr-office/applications'))
+    if sys.argv[1:] == ['--input-profile']:
+        enable_pinyin(Path.home())
+    else:
+        configure(Path('/usr/share/applications'), Path('/run/xr-office/applications'))
