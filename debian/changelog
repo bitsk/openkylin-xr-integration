@@ -1,3 +1,9 @@
+openkylin-xr-integration (0.1.20+lumen11) unstable; urgency=medium
+
+  * Authorize NetworkManager operations from the MIX spatial desktop.
+
+ -- bits <bigbits@hackx.cc>  Thu, 03 Dec 2026 15:08:29 +0800
+
 openkylin-xr-integration (0.1.20+lumen10) unstable; urgency=medium
 
   * Launch the installed office suites with their spatial desktop labels and input methods.
