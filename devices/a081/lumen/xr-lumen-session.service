@@ -18,7 +18,10 @@ ExecStartPost=/usr/bin/setpriv --reuid=mix --regid=mix --init-groups /usr/bin/en
 ExecStopPost=/usr/bin/setpriv --reuid=mix --regid=mix --init-groups /usr/bin/env XDG_RUNTIME_DIR=/run/user/1000 /usr/bin/systemctl --user --no-block stop xr-debug-console.service
 ExecStart=/usr/bin/xr-session desktop --profile /usr/share/xr/lumen/mix/desktop.json
 TimeoutStopSec=90
-LimitRTPRIO=90
+ExecStopPost=/usr/bin/python3 /usr/lib/xr/session-manager/display_clock.py /run/xr-lumen/gpu-min.json
+LimitRTPRIO=95
+LimitMEMLOCK=infinity
+AmbientCapabilities=CAP_SYS_NICE
 KillMode=mixed
 
 [Install]

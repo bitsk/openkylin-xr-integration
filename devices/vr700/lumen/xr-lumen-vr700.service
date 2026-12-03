@@ -7,6 +7,7 @@ ConditionPathExists=/etc/xr/vr700-session.json
 
 [Service]
 Type=exec
+Slice=xr-realtime.slice
 RuntimeDirectory=xr-vr700-profile
 # Keep the desktop user manager alive after maintenance logins close.
 ExecStartPre=/usr/bin/loginctl enable-linger xr
@@ -14,7 +15,10 @@ ExecStartPre=/usr/libexec/xr-lumen-vr700/prepare-tracking
 ExecStartPre=/usr/bin/install -d -o xr -g xr -m 0700 /run/user/1000/xr-desktop /run/user/1000/xr-monitor/capture
 ExecStartPre=-/usr/bin/setpriv --reuid=xr --regid=xr --init-groups /usr/bin/env XDG_RUNTIME_DIR=/run/user/1000 /usr/bin/systemctl --user stop kylin-wlcom.service
 ExecStart=/usr/bin/xr-session desktop --profile /usr/share/xr/lumen/vr700/desktop.json
-LimitRTPRIO=90
+ExecStopPost=/usr/bin/python3 /usr/lib/xr/session-manager/display_clock.py /run/xr-lumen/gpu-min.json
+LimitRTPRIO=95
+LimitMEMLOCK=infinity
+AmbientCapabilities=CAP_SYS_NICE
 TimeoutStopSec=90
 KillMode=mixed
 

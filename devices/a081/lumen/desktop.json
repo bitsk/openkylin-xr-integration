@@ -1,6 +1,7 @@
 {
   "format": "xr-direct-desktop.v1",
   "user": "mix",
+  "realtime_desktop": true,
   "runtime_directory": "/run/xr-lumen",
   "tracking_profile": "/etc/xr/lumen/tracking.json",
   "tracking_gain": 16,
@@ -37,6 +38,7 @@
       {
         "argv": [
           "/usr/bin/xr-shell-direct",
+          "--fifo",
           "--target",
           "kms",
           "--atw",
