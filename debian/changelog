@@ -1,3 +1,9 @@
+openkylin-xr-integration (0.1.20+lumen12) unstable; urgency=medium
+
+  * Package native Direct desktop startup for a provisioned VR700.
+
+ -- bits <bigbits@hackx.cc>  Thu, 03 Dec 2026 18:39:58 +0800
+
 openkylin-xr-integration (0.1.20+lumen11) unstable; urgency=medium
 
   * Authorize NetworkManager operations from the MIX spatial desktop.

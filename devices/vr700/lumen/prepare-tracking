@@ -1,0 +1,21 @@
+#!/usr/bin/python3
+"""Select native graphics while retaining the installed VR700 calibration and hardware owners."""
+import json
+import os
+from pathlib import Path
+
+if b'iqiyi,vr700' not in Path('/proc/device-tree/compatible').read_bytes().split(b'\0'):
+    raise SystemExit('The VR700 desktop requires a VR700 device')
+source = Path('/etc/xr/vr700-session.json')
+if source.is_symlink() or source.stat().st_uid or source.stat().st_mode & 0o022:
+    raise SystemExit('Expected a root-controlled VR700 tracking profile')
+profile = json.loads(source.read_bytes())
+if profile['user'] != 'xr' or profile['id'] != 'vr700-openkylin-xr':
+    raise SystemExit('Unexpected installed VR700 profile')
+profile.update(scene={'mode': 'application'}, tracking_unit='xr-lumen-vr700-tracking.service',
+               unit='xr-steamvr-graphics.service', runtime_directory='/run/xr-lumen-vr700-tracking')
+target = Path('/run/xr-vr700-profile/tracking.json')
+temporary = target.with_suffix('.tmp')
+temporary.write_text(json.dumps(profile) + '\n')
+os.chmod(temporary, 0o644)
+temporary.replace(target)

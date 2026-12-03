@@ -1,0 +1,20 @@
+[Unit]
+Description=Lumen native VR700 spatial desktop
+Requires=user@1000.service systemd-logind.service vr700-alpha-provision.service
+After=user@1000.service systemd-user-sessions.service vr700-alpha-provision.service
+Conflicts=display-manager.service xr-vr700.service
+ConditionPathExists=/etc/xr/vr700-session.json
+
+[Service]
+Type=exec
+RuntimeDirectory=xr-vr700-profile
+ExecStartPre=/usr/libexec/xr-lumen-vr700/prepare-tracking
+ExecStartPre=/usr/bin/install -d -o xr -g xr -m 0700 /run/user/1000/xr-desktop /run/user/1000/xr-monitor/capture
+ExecStartPre=-/usr/bin/setpriv --reuid=xr --regid=xr --init-groups /usr/bin/env XDG_RUNTIME_DIR=/run/user/1000 /usr/bin/systemctl --user stop kylin-wlcom.service
+ExecStart=/usr/bin/xr-session desktop --profile /usr/share/xr/lumen/vr700/desktop.json
+LimitRTPRIO=90
+TimeoutStopSec=90
+KillMode=mixed
+
+[Install]
+WantedBy=vr700-alpha-xr.target

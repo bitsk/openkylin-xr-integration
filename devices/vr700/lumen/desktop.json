@@ -1,0 +1,91 @@
+{
+  "format": "xr-direct-desktop.v1",
+  "user": "xr",
+  "runtime_directory": "/run/xr-lumen",
+  "tracking_profile": "/run/xr-vr700-profile/tracking.json",
+  "tracking_gain": 16,
+  "shared_units": [
+    "xr-lumen-vr700-tracking.service"
+  ],
+  "native": {
+    "units": [],
+    "environment": {
+      "XDG_RUNTIME_DIR": "/run/user/1000",
+      "HOME": "/home/xr",
+      "XDG_SESSION_TYPE": "wayland",
+      "WAYLAND_DISPLAY": "xr-wayland-0",
+      "DBUS_SESSION_BUS_ADDRESS": "unix:path=/run/user/1000/bus",
+      "XR_DEVICE": "vr700",
+      "A081_BRINGUP": "1",
+      "A081_QVR_POSE_PROFILE": "android-portrait-v1",
+      "VULTRA_ATW_CAPTURE_DIR": "/run/user/1000/xr-monitor/capture",
+      "XR_CONTROLLER_MODEL_DIR": "/usr/share/xr/devices/vr700/controllers",
+      "A081_CONTROLLER_POSE_PROFILE": "openvr-head-raw-v1",
+      "VK_DRIVER_FILES": "/usr/lib/aarch64-linux-gnu/xr-mesa/icd.d/freedreno_icd.aarch64.json",
+      "XR_SESSION_SOCKET": "/run/xr-lumen/control.sock",
+      "XDG_CURRENT_DESKTOP": "XROS",
+      "XDG_DATA_DIRS": "/usr/local/share:/usr/share",
+      "TU_A081_KMS_DEVICE": "/dev/dri/by-path/platform-ae01000.display-controller-card",
+      "TU_A081_THREE_IMAGES": "1",
+      "TU_A081_QUERY_SLEEP_US": "20",
+      "TU_DEBUG": "a081-ccu-depth",
+      "GDK_BACKEND": "wayland,x11",
+      "QT_QPA_PLATFORM": "wayland;xcb",
+      "XR_RUNTIME_JSON": "/usr/share/openxr/1/openxr_monado.json"
+    },
+    "children": [
+      {
+        "argv": [
+          "/usr/bin/xr-shell-direct",
+          "--target",
+          "kms",
+          "--atw",
+          "--aether-environments",
+          "/usr/share/xr/environments",
+          "--desktop-socket",
+          "/run/user/1000/xr-desktop/shell.sock",
+          "--openxr-clients"
+        ],
+        "ready_socket": "/run/user/1000/xr-desktop/shell.sock"
+      },
+      {
+        "argv": [
+          "/usr/bin/xr-window-server",
+          "--socket-name",
+          "xr-wayland-0",
+          "--shell-socket",
+          "/run/user/1000/xr-desktop/shell.sock"
+        ],
+        "ready_socket": "/run/user/1000/xr-wayland-0"
+      },
+      {
+        "argv": [
+          "/usr/bin/fcitx5",
+          "-D"
+        ]
+      },
+      {
+        "argv": [
+          "/usr/bin/xr-dock",
+          "--socket",
+          "/run/user/1000/xr-desktop/shell.sock"
+        ]
+      },
+      {
+        "argv": [
+          "/usr/bin/xr-system-ui",
+          "run",
+          "--socket",
+          "/run/user/1000/xr-desktop/shell.sock",
+          "--start-collapsed"
+        ]
+      }
+    ]
+  },
+  "steamvr": {
+    "units": [
+      "xr-steamvr-graphics.service"
+    ],
+    "environment": {}
+  }
+}
