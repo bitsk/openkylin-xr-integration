@@ -1,3 +1,9 @@
+openkylin-xr-integration (0.1.20+lumen18) unstable; urgency=medium
+
+  * Drop the unused Turnip depth-cache debug option from Lumen desktops.
+
+ -- bits <bigbits@hackx.cc>  Fri, 04 Dec 2026 21:54:55 +0800
+
 openkylin-xr-integration (0.1.20+lumen17) unstable; urgency=medium
 
   * Apply IRQ routing and memory policy for both integrated headset sessions.
