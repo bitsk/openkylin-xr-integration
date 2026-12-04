@@ -1,5 +1,7 @@
 [Unit]
 Description=Lumen native MIX spatial desktop
+Wants=xr-irq-profile.service xr-memory-profile.service
+After=xr-irq-profile.service xr-memory-profile.service
 Requires=user@1000.service systemd-logind.service
 After=user@1000.service systemd-logind.service systemd-user-sessions.service
 Conflicts=display-manager.service

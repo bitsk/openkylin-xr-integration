@@ -1,3 +1,9 @@
+openkylin-xr-integration (0.1.20+lumen17) unstable; urgency=medium
+
+  * Apply IRQ routing and memory policy for both integrated headset sessions.
+
+ -- bits <bigbits@hackx.cc>  Fri, 04 Dec 2026 11:35:35 +0800
+
 openkylin-xr-integration (0.1.20+lumen16) unstable; urgency=medium
 
   * Activate isolated realtime desktop scheduling on both headset profiles.
