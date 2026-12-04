@@ -34,7 +34,7 @@ Description: XR common runtime integration
 
 Package: openkylin-xr-companion
 Architecture: all
-Depends: ${misc:Depends}, wivrn-server | wivrn, libopenxr-loader1, avahi-daemon, xr-shell-session, xr-shell, xr-window-server, xr-dock, xr-system-ui, xr-settings, xr-lumen-session, xr-environment-qingkong, xr-environment-aether, xr-spatial-style-ukui, xr-diagnostic-tools
+Depends: ${misc:Depends}, wivrn-server | wivrn, libopenxr-loader1, avahi-daemon, xr-shell-session, xr-shell, xr-window-server, xr-dock, xr-system-ui, xr-settings, xr-lumen-session, xr-environment-qingkong, xr-environment-aether, xr-spatial-style-ukui, xr-diagnostic-tools, xr-agent-dsh, xr-dsh-runtime
 Description: Lumen wireless spatial desktop for an existing workstation
  Starts a private spatial desktop using the logged-in user's WiVRn runtime.
 
