@@ -1,0 +1,30 @@
+[Unit]
+Description=Lumen native MIX spatial desktop
+Wants=xr-irq-profile.service xr-memory-profile.service
+After=xr-irq-profile.service xr-memory-profile.service
+Requires=user@1000.service systemd-logind.service
+After=user@1000.service systemd-logind.service systemd-user-sessions.service
+Conflicts=display-manager.service
+AssertPathExists=/etc/xr/lumen/tracking.json
+AssertPathExists=/opt/qiyu-passthrough-motion/private-calibration.json
+
+[Service]
+Type=exec
+Slice=xr-realtime.slice
+ExecStartPre=/usr/libexec/xr-appliance/office-desktops.py
+ExecStartPre=/usr/bin/setpriv --reuid=mix --regid=mix --init-groups /usr/bin/env HOME=/var/lib/xr-session /usr/libexec/xr-appliance/office-desktops.py --input-profile
+ExecStartPre=/usr/bin/install -d -o mix -g mix -m 0700 /run/user/1000/xr-desktop
+ExecStartPre=/usr/bin/install -d -o mix -g mix -m 0700 /run/user/1000/xr-monitor/capture /run/mix-camera-preview
+ExecStartPre=/usr/bin/setpriv --reuid=mix --regid=mix --init-groups /usr/bin/mkdir -p /var/lib/xr-session/Videos /var/lib/xr-session/.local/state/xr/logs
+ExecStartPost=/usr/bin/setpriv --reuid=mix --regid=mix --init-groups /usr/bin/env XDG_RUNTIME_DIR=/run/user/1000 /usr/bin/systemctl --user --no-block start pipewire.socket pipewire-pulse.socket wireplumber.service xr-debug-console.service
+ExecStopPost=/usr/bin/setpriv --reuid=mix --regid=mix --init-groups /usr/bin/env XDG_RUNTIME_DIR=/run/user/1000 /usr/bin/systemctl --user --no-block stop xr-debug-console.service
+ExecStart=/usr/bin/xr-session desktop --profile /usr/share/xr/lumen/mix/desktop.json
+TimeoutStopSec=90
+ExecStopPost=/usr/bin/python3 /usr/lib/xr/session-manager/display_clock.py /run/xr-lumen/gpu-min.json
+LimitRTPRIO=95
+LimitMEMLOCK=infinity
+AmbientCapabilities=CAP_SYS_NICE
+KillMode=mixed
+
+[Install]
+WantedBy=multi-user.target

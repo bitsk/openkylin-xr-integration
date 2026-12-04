@@ -1,0 +1,58 @@
+#!/usr/bin/python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+import os
+import secrets
+
+import dbus
+import dbus.service
+from dbus.mainloop.glib import DBusGMainLoop
+from gi.repository import GLib
+
+NAME = "org.freedesktop.ScreenSaver"
+
+
+class ScreenSaver(dbus.service.Object):
+    SUPPORTS_MULTIPLE_OBJECT_PATHS = True
+
+    def __init__(self, bus, login):
+        self.login = login
+        self.locks = {}
+        super().__init__(bus, "/org/freedesktop/ScreenSaver")
+        # The distribution's xdg-screensaver calls this path on the same bus name.
+        self.add_to_connection(bus, "/ScreenSaver")
+        bus.add_signal_receiver(self.owner_changed, signal_name="NameOwnerChanged",
+                                dbus_interface=dbus.BUS_DAEMON_IFACE,
+                                bus_name=dbus.BUS_DAEMON_NAME, path=dbus.BUS_DAEMON_PATH)
+
+    @dbus.service.method(NAME, in_signature="ss", out_signature="u", sender_keyword="sender")
+    def Inhibit(self, application, reason, sender):
+        cookie = secrets.randbits(32)
+        while cookie == 0 or cookie in self.locks:
+            cookie = secrets.randbits(32)
+        fd = self.login.Inhibit("idle", application, reason, "block").take()
+        self.locks[cookie] = (sender, fd)
+        return cookie
+
+    @dbus.service.method(NAME, in_signature="u", out_signature="", sender_keyword="sender")
+    def UnInhibit(self, cookie, sender):
+        lock = self.locks.get(cookie)
+        if lock is None or lock[0] != sender:
+            raise dbus.DBusException("No idle inhibitor owned by caller for this cookie",
+                                     name="org.freedesktop.DBus.Error.AccessDenied")
+        os.close(self.locks.pop(cookie)[1])
+
+    def owner_changed(self, name, previous, current):
+        if name == previous and not current:
+            for cookie in [key for key, (owner, _) in self.locks.items() if owner == name]:
+                os.close(self.locks.pop(cookie)[1])
+
+
+if __name__ == "__main__":
+    DBusGMainLoop(set_as_default=True)
+    session = dbus.SessionBus()
+    system = dbus.SystemBus()
+    login = dbus.Interface(system.get_object("org.freedesktop.login1", "/org/freedesktop/login1"),
+                           "org.freedesktop.login1.Manager")
+    service = ScreenSaver(session, login)
+    name = dbus.service.BusName(NAME, bus=session, do_not_queue=True)
+    GLib.MainLoop().run()

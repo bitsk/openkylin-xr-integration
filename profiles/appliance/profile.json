@@ -1,0 +1,47 @@
+{
+  "id": "standalone-appliance",
+  "remove": [
+    "lightdm",
+    "ukui-greeter"
+  ],
+  "protect_installed": [
+    "libkysdk-*",
+    "libpeony*",
+    "peony",
+    "qt5-ukui-platformtheme",
+    "ukui-icon-theme*",
+    "kylin-theme*",
+    "fonts-noto-cjk",
+    "gvfs*",
+    "xdg-desktop-portal*",
+    "dconf-service",
+    "gsettings-desktop-schemas",
+    "gnome-keyring",
+    "libpam-systemd",
+    "dbus-user-session",
+    "polkitd"
+  ],
+  "protect_file_owners": [
+    "/usr/share/glib-2.0/schemas/*.gschema.xml",
+    "/usr/share/icons/*/index.theme"
+  ],
+  "mask_system": [
+    "lightdm.service",
+    "apt-daily.timer",
+    "apt-daily-upgrade.timer",
+    "packagekit.service",
+    "kylin-source-update-timer.timer",
+    "kylin-source-update-timer.service",
+    "kylin-source-update.service",
+    "kylin-system-updater.service",
+    "kylin-unattended-upgrades.service",
+    "smartmontools.service"
+  ],
+  "mask_user": [
+    "kylin-wlcom.service",
+    "kylin-wlcom.target",
+    "ukui-session-service-manager.service",
+    "ukui-session.target"
+  ],
+  "start_xdg_autostart": false
+}

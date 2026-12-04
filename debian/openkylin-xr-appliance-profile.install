@@ -1,0 +1,12 @@
+profiles/appliance/profile.json usr/share/xr/profiles/standalone-appliance
+profiles/appliance/plan usr/share/xr/profiles/standalone-appliance
+profiles/appliance/start-session usr/lib/xr/appliance
+profiles/appliance/screensaver usr/lib/xr/appliance
+profiles/appliance/xr-login@.service usr/lib/systemd/system
+profiles/appliance/xr-appliance-screensaver.service usr/lib/systemd/user
+devices/a081/lumen/desktop.json usr/share/xr/lumen/mix/
+devices/a081/lumen/xr-lumen-session.service usr/lib/systemd/system/
+devices/a081/lumen/90-xr-lumen.conf usr/lib/environment.d/
+devices/a081/lumen/xr-lumen-user-state.conf usr/lib/tmpfiles.d/
+profiles/appliance/office-desktops.py usr/libexec/xr-appliance/
+devices/a081/lumen/50-xr-lumen-wifi.rules usr/share/polkit-1/rules.d/

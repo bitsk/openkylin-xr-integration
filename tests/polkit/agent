@@ -1,0 +1,195 @@
+#!/usr/bin/python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Run an opt-in Polkit challenge agent for an isolated local XR login."""
+import argparse
+import json
+import os
+from pathlib import Path
+import secrets
+import select
+import socket
+import struct
+
+import dbus
+import dbus.service
+from dbus.mainloop.glib import DBusGMainLoop
+from gi.repository import GLib
+
+AUTH = "org.freedesktop.PolicyKit1"
+AGENT = AUTH + ".AuthenticationAgent"
+LOGIN = "org.freedesktop.login1"
+PATH = "/org/openkylin/XR/AuthenticationAgent"
+
+
+class Denied(dbus.DBusException):
+    _dbus_error_name = "org.freedesktop.DBus.Error.AccessDenied"
+
+
+class Cancelled(dbus.DBusException):
+    _dbus_error_name = AUTH + ".Error.Cancelled"
+
+
+class Agent(dbus.service.Object):
+    def __init__(self, bus, channel, loop):
+        self.bus = bus
+        self.channel = channel
+        self.loop = loop
+        self.login = dbus.Interface(bus.get_object(LOGIN, "/org/freedesktop/login1"), LOGIN + ".Manager")
+        self.session = self.login.GetSessionByPID(dbus.UInt32(os.getpid()))
+        self.props = dbus.Interface(bus.get_object(LOGIN, self.session), dbus.PROPERTIES_IFACE)
+        info = self.active_session()
+        bus.start_service_by_name(AUTH)
+        self.owner = bus.get_name_owner(AUTH)
+        self.subject = ("unix-session", {"session-id": info["Id"]})
+        self.authority = dbus.Interface(bus.get_object(self.owner, "/org/freedesktop/PolicyKit1/Authority"),
+                                        AUTH + ".Authority")
+        self.pending = None
+        self.failure = None
+        super().__init__(bus, PATH)
+        self.props.connect_to_signal("PropertiesChanged", self.session_changed)
+        bus.add_signal_receiver(self.owner_changed, "NameOwnerChanged", dbus.BUS_DAEMON_IFACE,
+                                bus_name=dbus.BUS_DAEMON_NAME, arg0=AUTH)
+        GLib.io_add_watch(channel.fileno(), GLib.IO_IN | GLib.IO_HUP | GLib.IO_ERR, self.receive)
+
+    def active_session(self):
+        props = self.props.GetAll(LOGIN + ".Session")
+        if not props["Active"] or props["Remote"] or not props["Seat"][0] or int(props["User"][0]) != os.getuid():
+            raise Denied("a local active seat belonging to this user is required")
+        return props
+
+    def send(self, event):
+        self.channel.sendall(json.dumps(event).encode())
+
+    def verify_authority(self, sender):
+        if sender != self.owner:
+            raise Denied("authentication callbacks are restricted to the registered authority")
+
+    def finish(self, reason, notify=True):
+        pending, self.pending = self.pending, None
+        if pending is not None:
+            GLib.source_remove(pending["watch"])
+            os.close(pending["pidfd"])
+            pending["reject"](Cancelled(reason))
+            if notify:
+                self.send({"event": "cancelled", "nonce": pending["nonce"], "reason": reason})
+
+    def pid_exit(self, _fd, _condition):
+        self.finish("subject-exited")
+        return GLib.SOURCE_REMOVE
+
+    @dbus.service.method(AGENT, in_signature="sssa{ss}sa(sa{sv})", out_signature="",
+                         sender_keyword="sender", async_callbacks=("reply", "reject"))
+    def BeginAuthentication(self, action, message, icon, details, cookie, identities, reply, reject, sender):
+        try:
+            self.verify_authority(sender)
+            self.active_session()
+            if self.pending is not None:
+                raise Denied("another authentication challenge is active")
+            if "polkit.subject-pid" not in details:
+                raise Denied("authority supplied no subject pid")
+            pid = int(details["polkit.subject-pid"])
+            if pid == os.getpid():
+                raise Denied("agent cannot authorize its own subject")
+            pidfd = os.pidfd_open(pid)
+            try:
+                if self.login.GetSessionByPID(dbus.UInt32(pid)) != self.session:
+                    raise Denied("requesting subject lies outside the agent session")
+                status = Path(f"/proc/{pid}/status").read_text().splitlines()
+                uid = int(next(row.split()[1] for row in status if row.startswith("Uid:")))
+                if uid != os.getuid() or select.select([pidfd], [], [], 0)[0]:
+                    raise Denied("requesting subject is no longer a live member of the login")
+                nonce = secrets.token_urlsafe(32)
+                watch = GLib.io_add_watch(pidfd, GLib.IO_IN | GLib.IO_HUP, self.pid_exit)
+            except BaseException:
+                os.close(pidfd)
+                raise
+            self.pending = {"pidfd": pidfd, "watch": watch, "cookie": cookie,
+                            "nonce": nonce, "reject": reject}
+            try:
+                self.send({"event": "challenge", "nonce": nonce, "action": str(action), "message": str(message),
+                       "subject_pid": pid, "subject_uid": uid, "session": str(self.subject[1]["session-id"]),
+                       "identities": [int(data["uid"]) for kind, data in identities if kind == "unix-user"]})
+            except OSError as error:
+                self.failure = error
+                self.finish("launcher-disconnected", notify=False)
+                self.loop.quit()
+        except (dbus.DBusException, OSError, ValueError) as error:
+            reject(error)
+
+    @dbus.service.method(AGENT, in_signature="s", out_signature="", sender_keyword="sender")
+    def CancelAuthentication(self, cookie, sender):
+        self.verify_authority(sender)
+        if self.pending is None or cookie != self.pending["cookie"]:
+            raise Denied("unknown authentication cookie")
+        self.finish("authority-cancelled")
+
+    def receive(self, _fd, condition):
+        if condition & (GLib.IO_HUP | GLib.IO_ERR):
+            self.loop.quit()
+            return GLib.SOURCE_REMOVE
+        try:
+            data, ancillary, flags, _ = self.channel.recvmsg(1024)
+            if not data:
+                self.loop.quit()
+                return GLib.SOURCE_REMOVE
+            if flags & socket.MSG_TRUNC or ancillary:
+                raise ValueError("invalid challenge packet")
+            msg = json.loads(data)
+            # This observation/cancellation channel carries no credential or physical input proof.
+            if not isinstance(msg, dict) or set(msg) != {"command", "nonce"} or msg["command"] != "cancel":
+                self.send({"event": "rejected", "reason": "unsupported-command"})
+            elif self.pending is None or msg["nonce"] != self.pending["nonce"]:
+                self.send({"event": "rejected", "reason": "unknown-challenge"})
+            else:
+                self.finish("operator-cancelled")
+        except (OSError, ValueError) as error:
+            self.failure = error
+            self.loop.quit()
+            return GLib.SOURCE_REMOVE
+        return GLib.SOURCE_CONTINUE
+
+    def session_changed(self, interface, changed, invalidated):
+        if interface == LOGIN + ".Session" and ("Active" in changed or "Active" in invalidated):
+            try:
+                self.active_session()
+            except dbus.DBusException:
+                self.finish("session-inactive")
+                self.loop.quit()
+
+    def owner_changed(self, name, old, new):
+        if old == self.owner and new != self.owner:
+            self.failure = RuntimeError("Polkit authority disconnected")
+            self.loop.quit()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--channel-fd", type=int, required=True, help="inherited local SOCK_SEQPACKET socketpair")
+    args = parser.parse_args()
+    channel = socket.socket(fileno=args.channel_fd)
+    if channel.family != socket.AF_UNIX or channel.type != socket.SOCK_SEQPACKET or channel.getpeername():
+        parser.error("an anonymous Unix SOCK_SEQPACKET socketpair is required")
+    pid, uid, _ = struct.unpack("3i", channel.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12))
+    if pid != os.getppid() or uid != os.getuid():
+        parser.error("the login launcher must own the inherited connection")
+    DBusGMainLoop(set_as_default=True)
+    bus = dbus.SystemBus()
+    loop = GLib.MainLoop()
+    agent = Agent(bus, channel, loop)
+    agent.authority.RegisterAuthenticationAgent(agent.subject, "C", PATH)
+    try:
+        agent.send({"event": "registered", "session": str(agent.subject[1]["session-id"]),
+                    "bus_name": bus.get_unique_name()})
+        loop.run()
+    finally:
+        try:
+            agent.finish("agent-stopped", notify=False)
+        finally:
+            if bus.name_has_owner(agent.owner):
+                agent.authority.UnregisterAuthenticationAgent(agent.subject, PATH)
+    if agent.failure:
+        raise agent.failure
+
+
+if __name__ == "__main__":
+    main()

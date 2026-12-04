@@ -1,3 +1,115 @@
+openkylin-xr-integration (0.1.20+lumen17) unstable; urgency=medium
+
+  * Apply IRQ routing and memory policy for both integrated headset sessions.
+
+ -- bits <bigbits@hackx.cc>  Fri, 04 Dec 2026 11:35:35 +0800
+
+openkylin-xr-integration (0.1.20+lumen16) unstable; urgency=medium
+
+  * Activate isolated realtime desktop scheduling on both headset profiles.
+
+ -- bits <bigbits@hackx.cc>  Thu, 03 Dec 2026 23:49:18 +0800
+
+openkylin-xr-integration (0.1.20+lumen15) unstable; urgency=medium
+
+  * Include BlueZ and the PipeWire Bluetooth plugin in the XR base.
+
+ -- bits <bigbits@hackx.cc>  Thu, 03 Dec 2026 21:14:17 +0800
+
+openkylin-xr-integration (0.1.20+lumen14) unstable; urgency=medium
+
+  * Keep the native VR700 user manager running across maintenance logouts
+    and select the physical 72 Hz panel mode.
+
+ -- bits <bigbits@hackx.cc>  Thu, 03 Dec 2026 18:57:23 +0800
+
+openkylin-xr-integration (0.1.20+lumen13) unstable; urgency=medium
+
+  * Order the VR700 native boot target after the board DSP services.
+
+ -- bits <bigbits@hackx.cc>  Thu, 03 Dec 2026 18:45:05 +0800
+
+openkylin-xr-integration (0.1.20+lumen12) unstable; urgency=medium
+
+  * Package native Direct desktop startup for a provisioned VR700.
+
+ -- bits <bigbits@hackx.cc>  Thu, 03 Dec 2026 18:39:58 +0800
+
+openkylin-xr-integration (0.1.20+lumen11) unstable; urgency=medium
+
+  * Authorize NetworkManager operations from the MIX spatial desktop.
+
+ -- bits <bigbits@hackx.cc>  Thu, 03 Dec 2026 15:08:29 +0800
+
+openkylin-xr-integration (0.1.20+lumen10) unstable; urgency=medium
+
+  * Launch the installed office suites with their spatial desktop labels and input methods.
+
+ -- bits <bigbits@hackx.cc>  Thu, 03 Dec 2026 09:02:56 +0800
+
+openkylin-xr-integration (0.1.20+lumen9+mix2) unstable; urgency=medium
+
+  * Use the supported SHM path for MIX X11 desktop windows.
+
+ -- bits <bigbits@hackx.cc>  Thu, 03 Dec 2026 01:24:25 +0800
+
+openkylin-xr-integration (0.1.20+lumen9) unstable; urgency=medium
+
+  * Start the MIX audio graph and restore session-user state ownership.
+
+ -- bits <bigbits@hackx.cc>  Thu, 03 Dec 2026 00:39:36 +0800
+
+openkylin-xr-integration (0.1.20+lumen8) unstable; urgency=medium
+
+  * Open the control centre on demand on the MIX desktop.
+
+ -- bits <bigbits@hackx.cc>  Wed, 02 Dec 2026 23:46:53 +0800
+
+openkylin-xr-integration (0.1.20+lumen7) unstable; urgency=medium
+
+  * Create user-owned workbench libraries on first start.
+
+ -- bits <bigbits@hackx.cc>  Wed, 02 Dec 2026 23:13:17 +0800
+
+openkylin-xr-integration (0.1.20+lumen6) unstable; urgency=medium
+
+  * Use the session owner bus for workbench activation and shutdown.
+
+ -- bits <bigbits@hackx.cc>  Wed, 02 Dec 2026 23:11:02 +0800
+
+openkylin-xr-integration (0.1.20+lumen5) unstable; urgency=medium
+
+  * Couple the authenticated LAN workbench and its preview taps to the native MIX desktop.
+
+ -- bits <bigbits@hackx.cc>  Wed, 02 Dec 2026 23:05:56 +0800
+
+openkylin-xr-integration (0.1.20+lumen4) unstable; urgency=medium
+
+  * Start the Wayland input method after the native display socket is
+    ready.
+
+ -- bits <bigbits@hackx.cc>  Wed, 02 Dec 2026 17:02:58 +0800
+
+openkylin-xr-integration (0.1.20+lumen3) unstable; urgency=medium
+
+  * Select the active XROS portal backend and expose the packaged QSP1
+    provider to the native loader.
+
+ -- bits <bigbits@hackx.cc>  Wed, 02 Dec 2026 16:55:56 +0800
+
+openkylin-xr-integration (0.1.20+lumen2) unstable; urgency=medium
+
+  * Install the opt-in native MIX Lumen session and reuse session-owned slices.
+
+ -- bits <bigbits@hackx.cc>  Wed, 02 Dec 2026 16:38:32 +0800
+
+openkylin-xr-integration (0.1.20+lumen1) unstable; urgency=medium
+
+  * Add the opt-in standalone appliance profile, login unit and logind-
+    backed idle inhibitor.
+
+ -- bits <bigbits@hackx.cc>  Mon, 30 Nov 2026 13:29:55 +0800
+
 openkylin-xr-integration (0.1.20) unstable; urgency=medium
 
   * Use the existing thermal policy and rated operating points for XR.

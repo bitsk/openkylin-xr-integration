@@ -1,0 +1,34 @@
+#!/bin/sh
+set -eu
+
+# The compact root carries the registered MIME definitions from the distro.
+# Build their binary database on fresh installations and in-place upgrades.
+if [ "$1" = configure ]; then
+    /usr/bin/update-mime-database /usr/share/mime
+
+    # The compact root has NetworkManager and no systemd-resolved daemon.
+    if [ ! -x /usr/lib/systemd/systemd-resolved ] && [ -L /etc/resolv.conf ]; then
+        case "$(readlink /etc/resolv.conf)" in
+            ../run/systemd/resolve/stub-resolv.conf|/run/systemd/resolve/stub-resolv.conf)
+                ln -sfn ../run/NetworkManager/no-stub-resolv.conf /etc/resolv.conf
+                ;;
+        esac
+    fi
+
+    # The base retains dpkg-owned Mozilla certificates. Recreate the missing
+    # generated selection on a compact install, preserving operator selections.
+    if [ ! -e /etc/ca-certificates.conf ]; then
+        selection=$(mktemp /etc/ca-certificates.conf.XXXXXX)
+        trap 'rm -f "$selection"' EXIT
+        dpkg-query -L ca-certificates | sed -n 's|^/usr/share/ca-certificates/\(mozilla/[^/]*\.crt\)$|\1|p' > "$selection"
+        test -s "$selection"
+        chmod 0644 "$selection"
+        mv "$selection" /etc/ca-certificates.conf
+        trap - EXIT
+    fi
+    if [ ! -s /etc/ssl/certs/ca-certificates.crt ]; then
+        update-ca-certificates
+    fi
+fi
+
+#DEBHELPER#

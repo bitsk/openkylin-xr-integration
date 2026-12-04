@@ -1,0 +1,21 @@
+[Unit]
+Description=Standalone XR login for %i
+Requires=systemd-logind.service
+After=systemd-logind.service systemd-user-sessions.service
+Conflicts=getty@tty7.service
+
+[Service]
+Type=exec
+User=%i
+PAMName=login
+TTYPath=/dev/tty7
+StandardInput=tty
+StandardOutput=journal
+StandardError=journal
+Environment=XDG_SESSION_TYPE=wayland XDG_SESSION_CLASS=user XDG_SEAT=seat0 XDG_VTNR=7
+ExecStartPre=+/usr/bin/busctl call org.freedesktop.login1 /org/freedesktop/login1/seat/seat0 org.freedesktop.login1.Seat SwitchTo u 7
+ExecStart=/usr/lib/xr/appliance/start-session
+ExecStopPost=/usr/bin/systemctl --user stop xr-appliance-screensaver.service
+
+[Install]
+WantedBy=multi-user.target

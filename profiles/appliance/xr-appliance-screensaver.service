@@ -1,0 +1,7 @@
+[Unit]
+Description=XR session idle inhibitors
+
+[Service]
+Type=dbus
+BusName=org.freedesktop.ScreenSaver
+ExecStart=/usr/lib/xr/appliance/screensaver

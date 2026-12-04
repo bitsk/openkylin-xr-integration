@@ -1,0 +1,2 @@
+usr/share/xr/session-manager/integration/xr-slices/xr-realtime.slice usr/lib/systemd/system/xr-realtime.slice
+usr/share/xr/session-manager/integration/xr-slices/xr-cognitive.slice usr/lib/systemd/system/xr-cognitive.slice

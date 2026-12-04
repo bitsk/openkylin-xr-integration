@@ -1,0 +1,21 @@
+// The MIX desktop runs as a system service without a graphical logind seat.
+polkit.addRule(function(action, subject) {
+    if (subject.user !== "mix")
+        return;
+
+    switch (action.id) {
+    case "org.freedesktop.NetworkManager.wifi.scan":
+    case "org.freedesktop.NetworkManager.enable-disable-wifi":
+    case "org.freedesktop.NetworkManager.network-control":
+    case "org.freedesktop.NetworkManager.settings.modify.system":
+        // NetworkManager supplies a process subject without a system_unit.
+        // Ask the system manager which unit owns the requesting process.
+        try {
+            var unit = polkit.spawn(["/usr/bin/systemctl", "--system", "whoami", String(subject.pid)]);
+            if (unit.trim() === "xr-lumen-session.service")
+                return polkit.Result.YES;
+        } catch (error) {
+            // A caller that exited while checking has no grant from this rule.
+        }
+    }
+});
