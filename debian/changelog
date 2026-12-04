@@ -1,3 +1,9 @@
+openkylin-xr-integration (0.1.20+lumen16+companion1) unstable; urgency=medium
+
+  * Accept the native openKylin WiVRn server package for the companion.
+
+ -- bits <bigbits@hackx.cc>  Fri, 04 Dec 2026 10:42:47 +0800
+
 openkylin-xr-integration (0.1.20+lumen16) unstable; urgency=medium
 
   * Activate isolated realtime desktop scheduling on both headset profiles.
