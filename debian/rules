@@ -3,6 +3,7 @@
 	dh $@ --buildsystem=none
 override_dh_install:
 	dh_install
+	install -Dm755 devices/vr700/overlay/usr/libexec/vr700-bluetooth-address debian/xr-device-a081/usr/libexec/xr-qca-bluetooth-address
 	install -Dm644 devices/a081/lumen/tracking-slice.conf debian/openkylin-xr-appliance-profile/usr/lib/systemd/system/xr-lumen-tracking.service.d/10-slice.conf
 	install -Dm644 devices/a081/lumen/passthrough-loader.conf debian/openkylin-xr-appliance-profile/etc/ld.so.conf.d/xr-lumen-passthrough.conf
 

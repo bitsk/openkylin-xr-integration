@@ -17,6 +17,7 @@
       "WAYLAND_DISPLAY": "xr-wayland-0",
       "DBUS_SESSION_BUS_ADDRESS": "unix:path=/run/user/1000/bus",
       "XR_DEVICE": "a081",
+      "XRT_COMPOSITOR_DESIRED_MODE": "0",
       "A081_BRINGUP": "1",
       "A081_QVR_POSE_PROFILE": "android-portrait-v1",
       "VULTRA_ATW_CAPTURE_DIR": "/run/user/1000/xr-monitor/capture",

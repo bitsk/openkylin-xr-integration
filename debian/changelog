@@ -1,3 +1,11 @@
+openkylin-xr-integration (0.1.20+lumen20) unstable; urgency=medium
+
+  * Expose the Bluetooth firmware to the kernel loader and initialize the
+    onboard Qualcomm UART controller before BlueZ starts.
+  * Select the verified 72 Hz display mode for the appliance desktop.
+
+ -- bits <bigbits@hackx.cc>  Sun, 06 Dec 2026 18:44:40 +0800
+
 openkylin-xr-integration (0.1.20+lumen19) unstable; urgency=medium
 
   * Enable compact desktop typography in standalone session profiles.

@@ -1,6 +1,6 @@
 #!/usr/bin/python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Configure the QCA6390 with this VR700's read-only factory identity."""
+"""Configure the onboard Qualcomm UART controller with its read-only factory identity."""
 import ctypes
 from pathlib import Path
 import socket
@@ -53,7 +53,7 @@ def factory_address():
     # suppress ext4 journal replay. Never modify persist or cache its address
     # in a public image. Qualcomm NV item 1 has a three-byte item/protection/
     # length header followed by the six little-endian BD_ADDR bytes.
-    with tempfile.TemporaryDirectory(prefix='vr700-bt-', dir='/run') as name:
+    with tempfile.TemporaryDirectory(prefix='xr-bt-', dir='/run') as name:
         subprocess.run(['mount', '-t', 'ext4', '-o', 'ro,noload',
                         '/dev/disk/by-partlabel/persist', name], check=True)
         try:
@@ -69,8 +69,6 @@ def factory_address():
 
 
 def main():
-    if b'iqiyi,vr700' not in Path('/sys/firmware/devicetree/base/compatible').read_bytes().split(b'\0'):
-        raise RuntimeError('VR700 device required')
     libc = ctypes.CDLL(None, use_errno=True)
     with socket.socket(socket.AF_BLUETOOTH, socket.SOCK_RAW, socket.BTPROTO_HCI) as sock:
         sock.settimeout(3)
@@ -82,15 +80,15 @@ def main():
             configured = indexes(sock, 0x0003)
             unconfigured = indexes(sock, 0x0036)
             candidates = [index for index in (*configured, *unconfigured)
-                          if (Path(f'/sys/class/bluetooth/hci{index}/device/of_node/compatible').read_bytes()
-                              .split(b'\0')[0] == b'qcom,qca6390-bt')]
+                          if Path(f'/sys/class/bluetooth/hci{index}/device/driver').resolve().name
+                          == 'hci_uart_qca']
             if candidates:
                 break
             if time.monotonic() >= deadline:
-                raise TimeoutError('QCA6390 controller did not appear')
+                raise TimeoutError('Qualcomm UART controller did not appear')
             time.sleep(.1)
         if len(candidates) != 1:
-            raise RuntimeError('Expected one QCA6390 controller')
+            raise RuntimeError('Expected one Qualcomm UART controller')
         index = candidates[0]
         address = factory_address()
         if index in unconfigured:
@@ -111,7 +109,7 @@ def main():
         info = command(sock, 0x0004, index)
         if len(info) < 6 or info[:6] != address:
             raise RuntimeError('Bluetooth factory identity readback mismatch')
-    print('VR700 factory Bluetooth address verified; controller configured')
+    print('Factory Bluetooth address verified; controller configured')
 
 
 if __name__ == '__main__':
