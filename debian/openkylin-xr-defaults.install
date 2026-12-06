@@ -1,2 +1,4 @@
 devices usr/lib/xr/openkylin-xr-integration/
 devices/iqiyi-audio/overlay/usr .
+profiles/appliance/90-xr-compact.gschema.override usr/share/glib-2.0/schemas/
+profiles/appliance/compact.Xresources usr/share/xr/profiles/

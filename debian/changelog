@@ -1,3 +1,9 @@
+openkylin-xr-integration (0.1.20+lumen19) unstable; urgency=medium
+
+  * Enable compact desktop typography in standalone session profiles.
+
+ -- bits <bigbits@hackx.cc>  Sun, 06 Dec 2026 14:34:20 +0800
+
 openkylin-xr-integration (0.1.20+lumen18) unstable; urgency=medium
 
   * Drop the unused Turnip depth-cache debug option from Lumen desktops.
