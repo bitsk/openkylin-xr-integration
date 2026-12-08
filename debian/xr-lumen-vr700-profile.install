@@ -2,3 +2,4 @@ devices/vr700/lumen/desktop.json usr/share/xr/lumen/vr700/
 devices/vr700/lumen/prepare-tracking usr/libexec/xr-lumen-vr700/
 devices/vr700/lumen/xr-lumen-vr700.service usr/lib/systemd/system/
 devices/vr700/lumen/xr-lumen-vr700.target usr/lib/systemd/system/
+devices/vr700/lumen/50-xr-lumen-vr700-wifi.rules usr/share/polkit-1/rules.d/

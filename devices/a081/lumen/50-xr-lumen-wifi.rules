@@ -1,6 +1,15 @@
 // The MIX desktop runs as a system service without a graphical logind seat.
+// Realtime desktop mode places UI helpers in xr-apps.slice scopes bound to
+// xr-lumen-session.service, and the settings broker runs in xr-settingsd.service.
 polkit.addRule(function(action, subject) {
-    if (subject.user !== "mix")
+    var desktopUser = "mix";
+    var sessionUnit = "xr-lumen-session.service";
+
+    if (subject.user !== desktopUser)
+        return;
+
+    var pid = parseInt(subject.pid, 10);
+    if (!(pid > 0))
         return;
 
     switch (action.id) {
@@ -8,14 +17,70 @@ polkit.addRule(function(action, subject) {
     case "org.freedesktop.NetworkManager.enable-disable-wifi":
     case "org.freedesktop.NetworkManager.network-control":
     case "org.freedesktop.NetworkManager.settings.modify.system":
-        // NetworkManager supplies a process subject without a system_unit.
-        // Ask the system manager which unit owns the requesting process.
-        try {
-            var unit = polkit.spawn(["/usr/bin/systemctl", "--system", "whoami", String(subject.pid)]);
-            if (unit.trim() === "xr-lumen-session.service")
+    case "org.freedesktop.NetworkManager.settings.modify.own":
+        break;
+    default:
+        return;
+    }
+
+    // NetworkManager supplies a process subject without a system_unit.
+    // Ask the system manager which unit owns the requesting process.
+    try {
+        var unit = polkit.spawn([
+            "/usr/bin/systemctl", "--system", "whoami", String(pid)
+        ]).trim();
+        if (unit === sessionUnit)
+            return polkit.Result.YES;
+
+        if (unit.length > 6 && unit.slice(-6) === ".scope") {
+            var raw = polkit.spawn([
+                "/usr/bin/systemctl", "--system", "show",
+                "--property=Id", "--property=Slice",
+                "--property=BindsTo", "--property=ActiveState",
+                "--", unit, sessionUnit
+            ]);
+            var blocks = raw.trim().split(/\n\n+/);
+            var units = {};
+            for (var i = 0; i < blocks.length; i++) {
+                var lines = blocks[i].split("\n");
+                var props = {};
+                for (var j = 0; j < lines.length; j++) {
+                    var eq = lines[j].indexOf("=");
+                    if (eq > 0)
+                        props[lines[j].slice(0, eq)] = lines[j].slice(eq + 1);
+                }
+                if (props.Id)
+                    units[props.Id] = props;
+            }
+            var scope = units[unit];
+            var session = units[sessionUnit];
+            if (scope && session &&
+                session.ActiveState === "active" &&
+                scope.ActiveState === "active" &&
+                scope.Slice === "xr-apps.slice" &&
+                scope.BindsTo &&
+                scope.BindsTo.split(/\s+/).indexOf(sessionUnit) !== -1)
                 return polkit.Result.YES;
-        } catch (error) {
-            // A caller that exited while checking has no grant from this rule.
         }
+
+        if (action.id === "org.freedesktop.NetworkManager.enable-disable-wifi" &&
+            unit.indexOf("user@") === 0 && unit.slice(-8) === ".service") {
+            polkit.spawn([
+                "/usr/bin/systemctl", "--system", "is-active", "--quiet", sessionUnit
+            ]);
+            var cgroup = polkit.spawn(["/usr/bin/cat", "/proc/" + String(pid) + "/cgroup"]);
+            var cgroupLines = cgroup.trim().split("\n");
+            var suffix = "/xr-settingsd.service";
+            for (var k = 0; k < cgroupLines.length; k++) {
+                var line = cgroupLines[k];
+                if (line.indexOf("0::/") === 0 &&
+                    line.indexOf("/" + unit + "/") !== -1 &&
+                    line.length > suffix.length &&
+                    line.slice(-suffix.length) === suffix)
+                    return polkit.Result.YES;
+            }
+        }
+    } catch (error) {
+        // A caller that exited while checking has no grant from this rule.
     }
 });
